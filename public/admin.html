@@ -890,15 +890,164 @@
         <!-- SECTION: ATURAN ALOKASI (ALLOCATION RULES)         -->
         <!-- ═══════════════════════════════════════════════════ -->
         <div id="section-allocation-rules" class="flex-1 p-margin-mobile md:p-gutter overflow-y-auto space-y-xl hidden">
-            <div>
-                <h2 class="font-headline-md text-headline-md font-bold">Aturan Alokasi Dana (Allocation Rules)</h2>
-                <p class="font-caption text-caption text-on-surface-variant">Monitoring alokasi Infak Umum &amp;
-                    Sub-Alokasi Program per Wilayah (Pangkalpinang &amp; Sungailiat). Total alokasi harus 100% (VALID).
-                </p>
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-md">
+                <div>
+                    <h2 class="font-headline-md text-headline-md font-bold">Aturan Alokasi Dana &amp; Target KPI Operasional</h2>
+                    <p class="font-caption text-caption text-on-surface-variant">Konfigurasi persentase Infak Umum berbasis tahun buku/periode (<code class="font-mono">effective_from</code>) untuk <strong>GLOBAL</strong>, <strong>PKP</strong>, dan <strong>SUNGAILIAT</strong>. Perubahan hanya berlaku ke depan (non-retroaktif).</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="period-alloc-cloud-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">Memuat aturan...</span>
+                    <button type="button" onclick="syncPeriodAllocationRules(true)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface border border-outline-variant hover:bg-surface-container-low text-xs font-bold text-on-surface cursor-pointer">
+                        <span class="material-symbols-outlined text-sm">sync</span>
+                        <span>Muat Ulang</span>
+                    </button>
+                </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter" id="allocation-rules-container">
-                <!-- Rendered dynamically by JS -->
+            <!-- Panel Editor Aturan Alokasi Berbasis Periode/Tahun -->
+            <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm p-lg space-y-lg">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-md border-b border-outline-variant/20 pb-md">
+                    <div>
+                        <h3 class="font-headline-md text-base font-bold text-primary flex items-center gap-2">
+                            <span class="material-symbols-outlined text-primary">tune</span>
+                            <span>Editor Konfigurasi Infak Umum &amp; Target Operasional</span>
+                        </h3>
+                        <p class="text-xs text-on-surface-variant mt-0.5">Total seluruh pos wajib tepat <strong>100.00%</strong>. Pos <strong>OPERATIONAL</strong> otomatis menjadi target persentase KPI cabang terkait.</p>
+                    </div>
+                    <div id="period-alloc-live-sum-badge" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        TOTAL: 100.00% (VALID)
+                    </div>
+                </div>
+
+                <!-- Filter Scope, Tahun, Effective From -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
+                    <div>
+                        <label class="block text-xs font-bold text-on-surface mb-1">Cakupan Cabang (branch_scope)</label>
+                        <select id="pa-branch-scope" onchange="loadRuleIntoEditor()" class="w-full bg-surface border border-outline-variant rounded-xl px-3 py-2.5 text-sm font-bold text-on-surface focus:border-primary outline-none">
+                            <option value="GLOBAL">GLOBAL (Default Semua Cabang)</option>
+                            <option value="PKP">PKP (Pangkalpinang)</option>
+                            <option value="SUNGAILIAT">SUNGAILIAT</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-on-surface mb-1">Tahun Buku (fiscal_year)</label>
+                        <select id="pa-fiscal-year" onchange="handleFiscalYearSelectChange()" class="w-full bg-surface border border-outline-variant rounded-xl px-3 py-2.5 text-sm font-bold text-on-surface focus:border-primary outline-none">
+                            <option value="2026">2026</option>
+                            <option value="2027" selected>2027</option>
+                            <option value="2028">2028</option>
+                            <option value="2029">2029</option>
+                            <option value="2030">2030</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-on-surface mb-1">Berlaku Mulai (effective_from)</label>
+                        <input type="date" id="pa-effective-from" value="2027-01-01" class="w-full bg-surface border border-outline-variant rounded-xl px-3 py-2.5 text-sm font-semibold text-on-surface focus:border-primary outline-none" />
+                    </div>
+                    <div class="flex flex-col justify-end">
+                        <label class="inline-flex items-center gap-2 bg-surface border border-outline-variant rounded-xl px-3 py-2.5 cursor-pointer">
+                            <input type="checkbox" id="pa-is-active" checked class="w-4 h-4 accent-emerald-600 rounded" />
+                            <span class="text-sm font-bold text-on-surface">Status Aturan Aktif</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Grid Input Persentase + Simulasi Rupiah Deterministik -->
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-lg">
+                    <div class="xl:col-span-7 space-y-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Komposisi Persentase (Wajib = 100.00%)</span>
+                            <button type="button" onclick="resetEditorTo2027Seed()" class="text-xs font-bold text-primary hover:underline cursor-pointer">
+                                Salin Template 2027 GLOBAL
+                            </button>
+                        </div>
+                        <div id="pa-items-container" class="space-y-2"></div>
+                    </div>
+
+                    <div class="xl:col-span-5 bg-surface-container-low rounded-2xl border border-outline-variant/30 p-md space-y-md">
+                        <div>
+                            <h4 class="text-xs font-extrabold text-primary uppercase tracking-wider flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-sm">calculate</span>
+                                <span>Simulasi Alokasi Bulanan (Deterministik)</span>
+                            </h4>
+                            <p class="text-[11px] text-on-surface-variant mt-0.5">Pembulatan floor per pos; selisih pembulatan dialokasikan ke <strong>SAVING</strong> agar total selalu persis sama dengan kas masuk.</p>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-on-surface mb-1">Contoh Realisasi Kas Infak Umum (Rp)</label>
+                            <input type="number" id="pa-sim-amount" value="10000000" min="0" step="1000" oninput="updatePeriodAllocLivePreview()" class="w-full bg-surface border border-outline-variant rounded-xl px-3 py-2 text-sm font-mono font-bold text-on-surface focus:border-primary outline-none" />
+                        </div>
+                        <div id="pa-sim-result" class="space-y-1.5 text-xs"></div>
+                    </div>
+                </div>
+
+                <!-- Catatan & Reason (Wajib) + Tombol Simpan -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-md pt-sm border-t border-outline-variant/20">
+                    <div>
+                        <label class="block text-xs font-bold text-on-surface mb-1">Catatan Aturan (Opsional)</label>
+                        <input type="text" id="pa-notes" placeholder="Contoh: Kebijakan Rapat Kerja Wilayah 2027" class="w-full bg-surface border border-outline-variant rounded-xl px-3 py-2.5 text-sm text-on-surface focus:border-primary outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-on-surface mb-1">Alasan Perubahan / Reason <span class="text-red-600">*</span></label>
+                        <input type="text" id="pa-reason" placeholder="Wajib diisi saat menyimpan (mis: Penurunan target operasional PKP 2028)" class="w-full bg-surface border border-outline-variant rounded-xl px-3 py-2.5 text-sm text-on-surface focus:border-primary outline-none" />
+                    </div>
+                </div>
+
+                <div id="pa-validation-alert" class="hidden p-3 rounded-xl border text-xs font-semibold"></div>
+
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-sm">
+                    <p class="text-[11px] text-on-surface-variant">
+                        <span class="font-bold text-on-surface">Perlindungan Data Lama:</span> Menyimpan perubahan tidak mengubah alokasi transaksi periode sebelumnya.
+                    </p>
+                    <button type="button" id="btn-pa-open-confirm" onclick="openPeriodAllocConfirmModal()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-container text-on-primary px-lg py-2.5 rounded-xl font-bold text-sm shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                        <span class="material-symbols-outlined text-base">save</span>
+                        <span>Simpan Konfigurasi &amp; Catat Audit</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabel Audit Log Perubahan Alokasi -->
+            <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm p-lg space-y-md">
+                <div>
+                    <h3 class="font-headline-md text-base font-bold text-on-surface flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary">history</span>
+                        <span>Audit Log Perubahan Alokasi</span>
+                    </h3>
+                    <p class="text-xs text-on-surface-variant">Rekam jejak permanen (append-only) seluruh perubahan persentase alokasi dan target KPI operasional.</p>
+                </div>
+                <div class="overflow-x-auto" id="period-alloc-audit-container">
+                    <p class="text-xs text-on-surface-variant italic">Memuat audit log...</p>
+                </div>
+            </div>
+
+            <!-- Section Legacy: Sub-Alokasi Program Spesifik -->
+            <div class="space-y-md">
+                <div>
+                    <h3 class="font-headline-md text-base font-bold text-on-surface">Sub-Alokasi Internal Program Spesifik</h3>
+                    <p class="font-caption text-caption text-on-surface-variant">Distribusi internal tiap pilar Berkah ke program spesifik per wilayah (Pangkalpinang &amp; Sungailiat).</p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter" id="allocation-rules-container"></div>
+            </div>
+        </div>
+
+        <!-- Modal Konfirmasi Simpan Aturan Alokasi -->
+        <div id="modal-confirm-period-alloc" class="fixed inset-0 bg-black/50 backdrop-blur-xs items-center justify-center p-4 hidden" style="display:none; z-index: 999999;">
+            <div class="bg-surface-container-lowest rounded-2xl shadow-2xl border border-outline-variant/30 max-w-xl w-full p-lg space-y-md max-h-[90vh] overflow-y-auto">
+                <div class="flex items-start justify-between gap-2 border-b border-outline-variant/20 pb-sm">
+                    <div>
+                        <h3 class="font-headline-md text-base font-bold text-primary">Konfirmasi Penyimpanan Aturan Alokasi</h3>
+                        <p class="text-xs text-on-surface-variant">Periksa kembali perubahan sebelum disimpan ke database &amp; audit log.</p>
+                    </div>
+                    <button type="button" onclick="hideModal('modal-confirm-period-alloc')" class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant cursor-pointer">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+                <div id="modal-confirm-period-alloc-body" class="space-y-sm text-xs"></div>
+                <div class="flex justify-end gap-2 pt-sm border-t border-outline-variant/20">
+                    <button type="button" onclick="hideModal('modal-confirm-period-alloc')" class="px-4 py-2 rounded-xl border border-outline-variant text-xs font-bold text-on-surface hover:bg-surface-container-low cursor-pointer">Batal</button>
+                    <button type="button" id="btn-pa-confirm-save" onclick="confirmSavePeriodAlloc()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-sm">check_circle</span>
+                        <span>Ya, Simpan Sekarang</span>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -1267,7 +1416,7 @@
                             <span class="material-symbols-outlined text-primary">badge</span>
                             <span>Daftar Mitra Penghimpunan &amp; Relawan Fundraiser</span>
                         </h3>
-                        <p class="font-caption text-caption text-on-surface-variant">Admin dapat mengedit data mitra, mencatat aktivitas KPI bulanan, dan memantau insentif 6% fix + alokasi 7% pool operasional.</p>
+                        <p class="font-caption text-caption text-on-surface-variant">Admin dapat mengedit data mitra, mencatat aktivitas KPI bulanan, dan memantau insentif 6% fix + sisa pool operasional berdasarkan target KPI aktif.</p>
                     </div>
                     <div class="flex items-center gap-2 w-full sm:w-auto">
                         <select id="referral-month-filter" onchange="this.setAttribute('data-user-selected', '1'); renderReferralsSection()" class="text-xs bg-surface border border-outline-variant rounded-lg px-3 py-1.5 font-bold outline-none focus:border-primary">
@@ -1296,7 +1445,7 @@
                             <span id="kpi-pool-period-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Periode ...</span>
                         </h3>
                         <p class="text-slate-300 text-xs md:text-sm leading-relaxed">
-                            Alokasi operasional amil: <strong>Pangkalpinang (6% Fix + 7% Pool)</strong> dan <strong>Sungailiat (6% Fix + 8% Pool)</strong> digabung ke <strong>Brankas Wilayah</strong> lalu dibagikan secara proporsional kepada seluruh mitra berdasarkan akumulasi perolehan poin KPI bulanan.
+                            <span id="kpi-ops-policy-summary">Target operasional amil dibaca otomatis dari aturan alokasi tahun aktif (<strong>PKP</strong> &amp; <strong>SUNGAILIAT</strong>, default 2027: 20%) dan dipisahkan dari realisasi aktual.</span> <button type="button" onclick="showSection('allocation-rules')" class="underline text-emerald-300 hover:text-emerald-200 font-bold ml-1 cursor-pointer">Edit Target % Operasional &rarr;</button>
                         </p>
                     </div>
 
@@ -1313,8 +1462,8 @@
                     <!-- Card 1: Operasional Pangkalpinang (13%) -->
                     <div class="bg-white/5 backdrop-blur-sm p-md rounded-xl border border-white/10 relative" id="card-pool-pkp">
                         <div class="flex items-center justify-between gap-1">
-                            <p class="text-xs text-slate-300 font-medium">Operasional PKP (13%)</p>
-                            <button id="btn-edit-pool-pkp" onclick="startEditPool('pkp')" type="button" class="p-1 text-slate-400 hover:text-white hover:bg-white/10 rounded transition-colors cursor-pointer" title="Edit total operasional kotor Pangkalpinang (13%)">
+                            <p id="kpi-label-ops-pkp" class="text-xs text-slate-300 font-medium">Operasional PKP (Target 20%)</p>
+                            <button id="btn-edit-pool-pkp" onclick="startEditPool('pkp')" type="button" class="p-1 text-slate-400 hover:text-white hover:bg-white/10 rounded transition-colors cursor-pointer" title="Edit total operasional kotor Pangkalpinang">
                                 <span class="material-symbols-outlined text-sm">edit</span>
                             </button>
                         </div>
@@ -1334,14 +1483,19 @@
                                     <span>Sisa ke Brankas:</span>
                                     <span id="kpi-pool-pkp">Rp 0</span>
                                 </div>
+                                <div class="flex justify-between items-center pt-1 mt-1 border-t border-white/10">
+                                    <span class="text-slate-300">Realisasi:</span>
+                                    <span id="kpi-actual-ops-pkp" class="text-sky-300 font-bold">0% (Rp 0)</span>
+                                </div>
+                                <div id="kpi-target-meta-pkp" class="text-[9px] text-slate-400">Target kebijakan: GLOBAL &bull; 2027</div>
                             </div>
                         </div>
 
                         <!-- Inline Edit View -->
                         <div id="edit-pool-pkp-form" class="hidden mt-1.5 space-y-1">
-                            <p class="text-[9px] text-slate-400">Total Operasional Kotor (13%):</p>
+                            <p class="text-[9px] text-slate-400">Total Operasional Kotor (Manual):</p>
                             <div class="flex items-center gap-1">
-                                <input type="number" id="input-pool-pkp" class="w-full bg-slate-900/90 border border-emerald-400/60 rounded-lg px-2 py-1 text-xs text-white font-mono font-bold focus:outline-none focus:ring-1 focus:ring-emerald-400" placeholder="Total 13% Rp" min="0" step="1000">
+                                <input type="number" id="input-pool-pkp" class="w-full bg-slate-900/90 border border-emerald-400/60 rounded-lg px-2 py-1 text-xs text-white font-mono font-bold focus:outline-none focus:ring-1 focus:ring-emerald-400" placeholder="Total Ops Rp" min="0" step="1000">
                                 <button onclick="saveEditPool('pkp')" type="button" class="p-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors cursor-pointer" title="Simpan">
                                     <span class="material-symbols-outlined text-base">check</span>
                                 </button>
@@ -1361,8 +1515,8 @@
                     <!-- Card 2: Operasional Sungailiat (14%) -->
                     <div class="bg-white/5 backdrop-blur-sm p-md rounded-xl border border-white/10 relative" id="card-pool-sungailiat">
                         <div class="flex items-center justify-between gap-1">
-                            <p class="text-xs text-slate-300 font-medium">Operasional Sungailiat (14%)</p>
-                            <button id="btn-edit-pool-sungailiat" onclick="startEditPool('sungailiat')" type="button" class="p-1 text-slate-400 hover:text-white hover:bg-white/10 rounded transition-colors cursor-pointer" title="Edit total operasional kotor Sungailiat (14%)">
+                            <p id="kpi-label-ops-sungailiat" class="text-xs text-slate-300 font-medium">Operasional Sungailiat (Target 20%)</p>
+                            <button id="btn-edit-pool-sungailiat" onclick="startEditPool('sungailiat')" type="button" class="p-1 text-slate-400 hover:text-white hover:bg-white/10 rounded transition-colors cursor-pointer" title="Edit total operasional kotor Sungailiat">
                                 <span class="material-symbols-outlined text-sm">edit</span>
                             </button>
                         </div>
@@ -1382,14 +1536,19 @@
                                     <span>Sisa ke Brankas:</span>
                                     <span id="kpi-pool-sungailiat">Rp 0</span>
                                 </div>
+                                <div class="flex justify-between items-center pt-1 mt-1 border-t border-white/10">
+                                    <span class="text-slate-300">Realisasi:</span>
+                                    <span id="kpi-actual-ops-sungailiat" class="text-sky-300 font-bold">0% (Rp 0)</span>
+                                </div>
+                                <div id="kpi-target-meta-sungailiat" class="text-[9px] text-slate-400">Target kebijakan: GLOBAL &bull; 2027</div>
                             </div>
                         </div>
 
                         <!-- Inline Edit View -->
                         <div id="edit-pool-sungailiat-form" class="hidden mt-1.5 space-y-1">
-                            <p class="text-[9px] text-slate-400">Total Operasional Kotor (14%):</p>
+                            <p class="text-[9px] text-slate-400">Total Operasional Kotor (Manual):</p>
                             <div class="flex items-center gap-1">
-                                <input type="number" id="input-pool-sungailiat" class="w-full bg-slate-900/90 border border-blue-400/60 rounded-lg px-2 py-1 text-xs text-white font-mono font-bold focus:outline-none focus:ring-1 focus:ring-blue-400" placeholder="Total 14% Rp" min="0" step="1000">
+                                <input type="number" id="input-pool-sungailiat" class="w-full bg-slate-900/90 border border-blue-400/60 rounded-lg px-2 py-1 text-xs text-white font-mono font-bold focus:outline-none focus:ring-1 focus:ring-blue-400" placeholder="Total Ops Rp" min="0" step="1000">
                                 <button onclick="saveEditPool('sungailiat')" type="button" class="p-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors cursor-pointer" title="Simpan">
                                     <span class="material-symbols-outlined text-base">check</span>
                                 </button>
@@ -3569,6 +3728,7 @@
     </div>
 
     <script src="assets/js/supabase-client.js?v=20260830_202500"></script>
+    <script src="assets/js/allocation-engine.js?v=20261226_1"></script>
     <script src="assets/js/admin-store.js?v=20260830_202500"></script>
 
     <script>
@@ -4504,7 +4664,305 @@
         }
 
         // ─── Allocation Rules Section Render ────────────
+        // ─── Period-Based Allocation Rules & Operational KPI Target UI ─────
+        let _paRulesCache = [];
+        let _paPendingPayload = null;
+        let _paLoadedOnce = false;
+
+        async function syncPeriodAllocationRules(force) {
+            if (!window.wizAllocationEngine) return;
+            const badge = document.getElementById('period-alloc-cloud-badge');
+            if (badge && force) badge.textContent = 'Menyinkronkan...';
+            try {
+                const res = await window.wizAllocationEngine.fetchRulesFromCloud();
+                _paRulesCache = res.rules || [];
+                if (badge) {
+                    const labels = {
+                        supabase_tables: 'Terhubung: Supabase SQL',
+                        site_settings: 'Terhubung: Supabase Cache',
+                        local_seed: 'Seed Lokal 2027 (Jalankan Migrasi SQL)',
+                        local: 'Mode Offline / Lokal'
+                    };
+                    badge.textContent = labels[res.source] || 'Aktif';
+                }
+                await renderPeriodAllocationAuditLogs();
+                loadRuleIntoEditor();
+                _paLoadedOnce = true;
+            } catch (e) {
+                if (badge) badge.textContent = 'Fallback Lokal 2027';
+                _paRulesCache = window.wizAllocationEngine.loadLocalRules();
+                loadRuleIntoEditor();
+            }
+        }
+
+        function handleFiscalYearSelectChange() {
+            const yr = document.getElementById('pa-fiscal-year')?.value || '2027';
+            const effEl = document.getElementById('pa-effective-from');
+            if (effEl) effEl.value = yr + '-01-01';
+            loadRuleIntoEditor();
+        }
+
+        function getEditorItems() {
+            if (!window.wizAllocationEngine) return [];
+            return window.wizAllocationEngine.ALLOCATION_CATEGORIES.map((cat, idx) => {
+                const inp = document.getElementById('pa-pct-' + cat.key);
+                const val = inp ? parseFloat(inp.value) : 0;
+                return {
+                    category_key: cat.key,
+                    percentage: Number.isFinite(val) ? val : 0,
+                    sort_order: idx + 1
+                };
+            });
+        }
+
+        function renderPeriodAllocInputs(items) {
+            const container = document.getElementById('pa-items-container');
+            if (!container || !window.wizAllocationEngine) return;
+            const map = {};
+            (items || []).forEach(it => { map[it.category_key] = Number(it.percentage); });
+
+            container.innerHTML = window.wizAllocationEngine.ALLOCATION_CATEGORIES.map(cat => {
+                const pct = map[cat.key] !== undefined ? map[cat.key] : 0;
+                const badgeText = cat.key === 'OPERATIONAL'
+                    ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800">Target KPI</span>'
+                    : (cat.key === 'SAVING' ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-teal-100 text-teal-800">Penerima Pembulatan</span>' : '');
+                return '<div class="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-outline-variant/30 bg-surface">' +
+                    '<div class="flex items-center gap-2 min-w-0">' +
+                        '<span class="w-3 h-3 rounded-full ' + cat.dot + ' shrink-0"></span>' +
+                        '<div class="min-w-0">' +
+                            '<div class="text-xs font-bold text-on-surface truncate">' + cat.label + badgeText + '</div>' +
+                            '<div class="text-[10px] font-mono text-on-surface-variant">' + cat.key + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-1 shrink-0">' +
+                        '<input type="number" id="pa-pct-' + cat.key + '" value="' + pct.toFixed(2) + '" min="0" max="100" step="0.01" oninput="updatePeriodAllocLivePreview()" class="w-24 text-right font-mono font-bold text-sm bg-surface-container-lowest border border-outline-variant rounded-lg px-2.5 py-1.5 focus:border-primary outline-none" />' +
+                        '<span class="text-xs font-bold text-on-surface-variant w-4">%</span>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+            updatePeriodAllocLivePreview();
+        }
+
+        function loadRuleIntoEditor() {
+            if (!window.wizAllocationEngine) return;
+            const scope = document.getElementById('pa-branch-scope')?.value || 'GLOBAL';
+            const year = Number(document.getElementById('pa-fiscal-year')?.value || 2027);
+            const effEl = document.getElementById('pa-effective-from');
+            const activeEl = document.getElementById('pa-is-active');
+            const notesEl = document.getElementById('pa-notes');
+
+            const rules = (_paRulesCache && _paRulesCache.length > 0) ? _paRulesCache : window.wizAllocationEngine.loadLocalRules();
+            let exact = rules.find(r => r.branch_scope === scope && Number(r.fiscal_year) === year);
+            if (!exact) {
+                exact = window.wizAllocationEngine.resolveEffectiveRule(rules, { branchScope: scope, date: year + '-01-01' });
+                if (notesEl) notesEl.value = '';
+                if (effEl) effEl.value = year + '-01-01';
+                if (activeEl) activeEl.checked = true;
+            } else {
+                if (notesEl) notesEl.value = exact.notes || '';
+                if (effEl) effEl.value = window.wizAllocationEngine.toIsoDate(exact.effective_from);
+                if (activeEl) activeEl.checked = exact.is_active !== false;
+            }
+            renderPeriodAllocInputs(exact.items);
+        }
+
+        function resetEditorTo2027Seed() {
+            if (!window.wizAllocationEngine) return;
+            renderPeriodAllocInputs(window.wizAllocationEngine.DEFAULT_2027_GLOBAL_RULE.items);
+        }
+
+        function updatePeriodAllocLivePreview() {
+            if (!window.wizAllocationEngine) return;
+            const items = getEditorItems();
+            const validation = window.wizAllocationEngine.validateAllocationItems(items);
+            const sumBadge = document.getElementById('period-alloc-live-sum-badge');
+            const alertBox = document.getElementById('pa-validation-alert');
+            const saveBtn = document.getElementById('btn-pa-open-confirm');
+            const simBox = document.getElementById('pa-sim-result');
+
+            if (sumBadge) {
+                if (validation.valid) {
+                    sumBadge.textContent = 'TOTAL: ' + validation.totalPercent.toFixed(2) + '% (VALID)';
+                    sumBadge.className = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300';
+                } else {
+                    const diff = (validation.totalPercent - 100).toFixed(2);
+                    sumBadge.textContent = 'TOTAL: ' + validation.totalPercent.toFixed(2) + '% (INVALID ' + (Number(diff) >= 0 ? '+' : '') + diff + '%)';
+                    sumBadge.className = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-red-100 text-red-800 border border-red-300';
+                }
+            }
+
+            if (saveBtn) saveBtn.disabled = !validation.valid;
+
+            if (alertBox) {
+                if (validation.valid) {
+                    alertBox.classList.add('hidden');
+                } else {
+                    alertBox.className = 'p-3 rounded-xl border border-red-300 bg-red-50 text-red-800 text-xs font-semibold';
+                    alertBox.textContent = validation.message;
+                    alertBox.classList.remove('hidden');
+                }
+            }
+
+            if (simBox) {
+                const simAmount = Math.max(0, Number(document.getElementById('pa-sim-amount')?.value) || 0);
+                if (!validation.valid) {
+                    simBox.innerHTML = '<p class="text-red-700 font-semibold italic">Perbaiki total persentase agar tepat 100.00% untuk melihat simulasi pembagian rupiah.</p>';
+                } else {
+                    const sim = window.wizAllocationEngine.allocateMonthlyInfak(simAmount, items);
+                    const fmt = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+                    simBox.innerHTML = sim.lines.map(l => {
+                        const adj = l.rounding_adjustment > 0 ? ' <span class="text-[10px] text-teal-700 font-bold">(+' + l.rounding_adjustment + ' pembulatan)</span>' : '';
+                        return '<div class="flex justify-between items-center py-1 border-b border-outline-variant/20">' +
+                            '<span class="text-on-surface font-medium truncate">' + l.label + ' (' + l.percentage.toFixed(2) + '%)</span>' +
+                            '<span class="font-mono font-bold text-on-surface shrink-0">' + fmt(l.amount_idr) + adj + '</span>' +
+                        '</div>';
+                    }).join('') +
+                    '<div class="flex justify-between items-center pt-2 font-extrabold text-primary">' +
+                        '<span>Total Dialokasikan (Persis Kas Masuk)</span>' +
+                        '<span class="font-mono">' + fmt(sim.allocated_total_idr) + '</span>' +
+                    '</div>';
+                }
+            }
+        }
+
+        function openPeriodAllocConfirmModal() {
+            if (!window.wizAllocationEngine) return;
+            const scope = document.getElementById('pa-branch-scope')?.value || 'GLOBAL';
+            const fiscalYear = Number(document.getElementById('pa-fiscal-year')?.value || 2027);
+            const effectiveFrom = document.getElementById('pa-effective-from')?.value || (fiscalYear + '-01-01');
+            const isActive = Boolean(document.getElementById('pa-is-active')?.checked);
+            const notes = (document.getElementById('pa-notes')?.value || '').trim();
+            const reason = (document.getElementById('pa-reason')?.value || '').trim();
+            const items = getEditorItems();
+            const validation = window.wizAllocationEngine.validateAllocationItems(items);
+            const alertBox = document.getElementById('pa-validation-alert');
+
+            if (!validation.valid) {
+                if (alertBox) {
+                    alertBox.className = 'p-3 rounded-xl border border-red-300 bg-red-50 text-red-800 text-xs font-semibold';
+                    alertBox.textContent = validation.message;
+                    alertBox.classList.remove('hidden');
+                }
+                return;
+            }
+            if (reason.length < 3) {
+                if (alertBox) {
+                    alertBox.className = 'p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold';
+                    alertBox.textContent = 'Alasan perubahan (reason) wajib diisi minimal 3 karakter sebelum menyimpan.';
+                    alertBox.classList.remove('hidden');
+                }
+                document.getElementById('pa-reason')?.focus();
+                return;
+            }
+
+            const rules = (_paRulesCache && _paRulesCache.length > 0) ? _paRulesCache : window.wizAllocationEngine.loadLocalRules();
+            const oldRule = rules.find(r => r.branch_scope === scope && Number(r.fiscal_year) === fiscalYear && window.wizAllocationEngine.toIsoDate(r.effective_from) === effectiveFrom) || null;
+            const oldMap = {};
+            if (oldRule && Array.isArray(oldRule.items)) oldRule.items.forEach(i => { oldMap[i.category_key] = Number(i.percentage); });
+
+            _paPendingPayload = {
+                fiscal_year: fiscalYear,
+                branch_scope: scope,
+                effective_from: effectiveFrom,
+                is_active: isActive,
+                notes: notes || null,
+                items,
+                reason,
+                changed_by: sessionStorage.getItem('wiz_admin_user') || 'Admin'
+            };
+
+            const body = document.getElementById('modal-confirm-period-alloc-body');
+            if (body) {
+                const rows = items.map(it => {
+                    const prev = oldMap[it.category_key] !== undefined ? oldMap[it.category_key].toFixed(2) + '%' : '(baru)';
+                    const changed = oldMap[it.category_key] !== undefined && Number(oldMap[it.category_key]) !== Number(it.percentage);
+                    return '<tr class="border-b border-outline-variant/20">' +
+                        '<td class="py-1.5 font-mono font-bold">' + it.category_key + '</td>' +
+                        '<td class="py-1.5 text-right text-on-surface-variant">' + prev + '</td>' +
+                        '<td class="py-1.5 text-right font-bold ' + (changed ? 'text-primary' : 'text-on-surface') + '">' + it.percentage.toFixed(2) + '%</td>' +
+                    '</tr>';
+                }).join('');
+                body.innerHTML = '<div class="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/20">' +
+                    '<div><span class="text-on-surface-variant">Cabang:</span> <strong>' + scope + '</strong></div>' +
+                    '<div><span class="text-on-surface-variant">Tahun:</span> <strong>' + fiscalYear + '</strong></div>' +
+                    '<div><span class="text-on-surface-variant">Mulai Berlaku:</span> <strong>' + effectiveFrom + '</strong></div>' +
+                    '<div><span class="text-on-surface-variant">Status:</span> <strong>' + (isActive ? 'Aktif' : 'Nonaktif') + '</strong></div>' +
+                    '<div class="col-span-2"><span class="text-on-surface-variant">Alasan:</span> <strong>' + (reason.replace(/</g, '&lt;')) + '</strong></div>' +
+                '</div>' +
+                '<table class="w-full text-xs"><thead><tr class="text-on-surface-variant border-b border-outline-variant/30"><th class="text-left py-1">Kategori</th><th class="text-right py-1">Sebelumnya</th><th class="text-right py-1">Baru</th></tr></thead><tbody>' + rows + '</tbody></table>';
+            }
+
+            showModal('modal-confirm-period-alloc');
+        }
+
+        async function confirmSavePeriodAlloc() {
+            if (!_paPendingPayload || !window.wizAllocationEngine) return;
+            const btn = document.getElementById('btn-pa-confirm-save');
+            if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+            try {
+                const res = await window.wizAllocationEngine.saveRuleWithAudit(_paPendingPayload);
+                hideModal('modal-confirm-period-alloc');
+                const reasonEl = document.getElementById('pa-reason');
+                if (reasonEl) reasonEl.value = '';
+                _paPendingPayload = null;
+                await syncPeriodAllocationRules(false);
+                if (typeof renderReferralsSection === 'function') renderReferralsSection();
+                const alertBox = document.getElementById('pa-validation-alert');
+                if (alertBox) {
+                    const modeNote = res.cloudMode === 'supabase_rpc'
+                        ? 'Tersimpan di Supabase SQL & audit log.'
+                        : 'Tersimpan di cache Supabase/lokal (jalankan migrasi SQL untuk audit server-side).';
+                    alertBox.className = 'p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-semibold';
+                    alertBox.textContent = 'Berhasil disimpan! ' + modeNote;
+                    alertBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                alert('Gagal menyimpan aturan alokasi: ' + (err.message || err));
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = '<span class="material-symbols-outlined text-sm">check_circle</span><span>Ya, Simpan Sekarang</span>'; }
+            }
+        }
+
+        async function renderPeriodAllocationAuditLogs() {
+            const container = document.getElementById('period-alloc-audit-container');
+            if (!container || !window.wizAllocationEngine) return;
+            const { logs } = await window.wizAllocationEngine.fetchAuditLogsFromCloud();
+            if (!logs || logs.length === 0) {
+                container.innerHTML = '<p class="text-xs text-on-surface-variant italic py-2">Belum ada riwayat perubahan aturan alokasi.</p>';
+                return;
+            }
+            const esc = (s) => String(s || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const summarizeItems = (payload) => {
+                if (!payload || !Array.isArray(payload.items)) return '-';
+                return payload.items.map(i => i.category_key.replace('BERKAH_', '') + ':' + Number(i.percentage) + '%').join(', ');
+            };
+            container.innerHTML = '<table class="w-full text-left border-collapse text-xs">' +
+                '<thead><tr class="border-b border-outline-variant/30 bg-surface-container-low text-on-surface-variant">' +
+                    '<th class="p-2.5">Waktu</th>' +
+                    '<th class="p-2.5">Pelaku</th>' +
+                    '<th class="p-2.5">Scope / Tahun</th>' +
+                    '<th class="p-2.5">Alasan (Reason)</th>' +
+                    '<th class="p-2.5">Ringkasan Perubahan</th>' +
+                '</tr></thead>' +
+                '<tbody class="divide-y divide-outline-variant/20">' +
+                logs.slice(0, 30).map(l => {
+                    const dt = l.changed_at ? new Date(l.changed_at).toLocaleString('id-ID') : '-';
+                    return '<tr class="hover:bg-surface-container-low/50">' +
+                        '<td class="p-2.5 whitespace-nowrap font-mono text-[11px]">' + esc(dt) + '</td>' +
+                        '<td class="p-2.5 font-semibold">' + esc(l.changed_by) + '</td>' +
+                        '<td class="p-2.5 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-primary/10 text-primary font-bold">' + esc(l.branch_scope) + '</span> <span class="font-bold">' + esc(l.fiscal_year) + '</span></td>' +
+                        '<td class="p-2.5 text-on-surface">' + esc(l.reason) + '</td>' +
+                        '<td class="p-2.5 text-[11px] font-mono text-on-surface-variant"><div><span class="font-bold text-slate-500">Lama:</span> ' + esc(summarizeItems(l.old_payload)) + '</div><div><span class="font-bold text-emerald-700">Baru:</span> ' + esc(summarizeItems(l.new_payload)) + '</div></td>' +
+                    '</tr>';
+                }).join('') +
+                '</tbody></table>';
+        }
+
         function renderAllocationRulesSection() {
+            if (!_paLoadedOnce && window.wizAllocationEngine) {
+                _paLoadedOnce = true;
+                syncPeriodAllocationRules(false);
+            }
             const container = document.getElementById('allocation-rules-container');
             if (!container) return;
 
@@ -9163,6 +9621,34 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                 if (poolPeriodBadge) {
                     poolPeriodBadge.textContent = selectedMonth === 'Semua' ? 'Semua Periode' : `Periode ${selectedMonth}`;
                 }
+
+                // Update dynamic policy summary & Target vs Realisasi labels
+                const tPkpPct = poolSummary.targetOpsPercentPKP !== undefined ? poolSummary.targetOpsPercentPKP : 20;
+                const tSglPct = poolSummary.targetOpsPercentSungailiat !== undefined ? poolSummary.targetOpsPercentSungailiat : 20;
+                const policySummaryEl = document.getElementById('kpi-ops-policy-summary');
+                if (policySummaryEl) {
+                    policySummaryEl.innerHTML = 'Target operasional amil periode <strong>' + selectedMonth + '</strong>: <strong>PKP ' + tPkpPct + '%</strong> (' + (poolSummary.targetOpsSourcePKP || 'GLOBAL') + ') &amp; <strong>Sungailiat ' + tSglPct + '%</strong> (' + (poolSummary.targetOpsSourceSungailiat || 'GLOBAL') + '), terpisah dari realisasi aktual.';
+                }
+                const labelOpsPkp = document.getElementById('kpi-label-ops-pkp');
+                if (labelOpsPkp) labelOpsPkp.textContent = 'Operasional PKP (Target ' + tPkpPct + '%)';
+                const labelOpsSgl = document.getElementById('kpi-label-ops-sungailiat');
+                if (labelOpsSgl) labelOpsSgl.textContent = 'Operasional Sungailiat (Target ' + tSglPct + '%)';
+                const actualOpsPkpEl = document.getElementById('kpi-actual-ops-pkp');
+                if (actualOpsPkpEl && poolSummary.kpiMetricsPKP) {
+                    const m = poolSummary.kpiMetricsPKP;
+                    actualOpsPkpEl.textContent = m.actualPercent + '% (' + fmt(m.actualOperationalIdr) + ')';
+                    actualOpsPkpEl.className = m.status === 'OVER_TARGET' ? 'text-rose-300 font-bold' : (m.status === 'UNDER_OR_ON_TARGET' ? 'text-emerald-300 font-bold' : 'text-sky-300 font-bold');
+                }
+                const metaOpsPkpEl = document.getElementById('kpi-target-meta-pkp');
+                if (metaOpsPkpEl) metaOpsPkpEl.textContent = 'Sumber: ' + (poolSummary.targetOpsSourcePKP || 'GLOBAL') + ' • ' + (poolSummary.targetOpsYearPKP || 2027) + ' (mulai ' + (poolSummary.targetOpsEffectiveFromPKP || '2027-01-01') + ')';
+                const actualOpsSglEl = document.getElementById('kpi-actual-ops-sungailiat');
+                if (actualOpsSglEl && poolSummary.kpiMetricsSungailiat) {
+                    const m = poolSummary.kpiMetricsSungailiat;
+                    actualOpsSglEl.textContent = m.actualPercent + '% (' + fmt(m.actualOperationalIdr) + ')';
+                    actualOpsSglEl.className = m.status === 'OVER_TARGET' ? 'text-rose-300 font-bold' : (m.status === 'UNDER_OR_ON_TARGET' ? 'text-emerald-300 font-bold' : 'text-sky-300 font-bold');
+                }
+                const metaOpsSglEl = document.getElementById('kpi-target-meta-sungailiat');
+                if (metaOpsSglEl) metaOpsSglEl.textContent = 'Sumber: ' + (poolSummary.targetOpsSourceSungailiat || 'GLOBAL') + ' • ' + (poolSummary.targetOpsYearSungailiat || 2027) + ' (mulai ' + (poolSummary.targetOpsEffectiveFromSungailiat || '2027-01-01') + ')';
 
                 // Update PKP Card display
                 const opsTotalPkpEl = document.getElementById('kpi-ops-total-pkp');

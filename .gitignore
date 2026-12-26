@@ -25,3 +25,4 @@ start-auto-push.bat
 scratch/
 .vercel
 supabase_data_backup.json
+supabase_live_backup_*.json

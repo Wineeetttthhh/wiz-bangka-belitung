@@ -71,6 +71,36 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             </div>
         </section>
 
+        <!-- Kebijakan Komposisi Alokasi Infak Umum (Dinamis dari Aturan Aktif) -->
+        <section class="bg-surface-container-lowest rounded-xl shadow-level-1 border border-outline-variant/30 p-lg space-y-md">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-sm border-b border-outline-variant/20 pb-sm">
+                <div>
+                    <h2 class="font-headline-md text-headline-md font-bold text-primary flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary">policy</span>
+                        <span>Komposisi Kebijakan Alokasi Infak Umum</span>
+                    </h2>
+                    <p id="pub-alloc-policy-subtitle" class="font-body-md text-caption text-on-surface-variant">
+                        Dibaca otomatis dari konfigurasi aturan alokasi tahun aktif (bukan angka statis).
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="pub-alloc-year-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        Tahun Buku 2027
+                    </span>
+                    <span id="pub-alloc-effective-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                        Berlaku mulai: 2027-01-01
+                    </span>
+                </div>
+            </div>
+            <div id="pub-alloc-policy-bar" class="w-full h-3 rounded-full overflow-hidden flex bg-slate-100 border border-outline-variant/20"></div>
+            <div id="pub-alloc-policy-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-sm">
+                <div class="h-16 bg-slate-100 rounded-xl animate-pulse"></div>
+                <div class="h-16 bg-slate-100 rounded-xl animate-pulse"></div>
+                <div class="h-16 bg-slate-100 rounded-xl animate-pulse"></div>
+                <div class="h-16 bg-slate-100 rounded-xl animate-pulse"></div>
+            </div>
+        </section>
+
         <!-- Diagram Lingkaran Distribusi Pilar (5 Berkah WIZ) -->
         <section class="bg-surface-container-lowest rounded-xl shadow-level-1 border border-outline-variant/30 p-lg space-y-md">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-md">
@@ -250,7 +280,72 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                 }
             }
 
+            renderActiveAllocationPolicy(filterWilayah);
             renderPillarDonutChart(filterWilayah, stats);
+        }
+
+        let _pubAllocRules = [];
+
+        async function loadPublicAllocationRules() {
+            if (!window.wizAllocationEngine) return;
+            try {
+                const res = await window.wizAllocationEngine.fetchRulesFromCloud();
+                _pubAllocRules = res.rules || [];
+            } catch (e) {
+                _pubAllocRules = window.wizAllocationEngine.loadLocalRules();
+            }
+            renderPublicReport();
+        }
+
+        function renderActiveAllocationPolicy(filterWilayah) {
+            const barEl = document.getElementById('pub-alloc-policy-bar');
+            const gridEl = document.getElementById('pub-alloc-policy-grid');
+            const yearBadge = document.getElementById('pub-alloc-year-badge');
+            const effBadge = document.getElementById('pub-alloc-effective-badge');
+            const subEl = document.getElementById('pub-alloc-policy-subtitle');
+            if (!barEl || !gridEl || !window.wizAllocationEngine) return;
+
+            const eng = window.wizAllocationEngine;
+            const rules = (_pubAllocRules && _pubAllocRules.length > 0) ? _pubAllocRules : eng.loadLocalRules();
+            const nowYear = new Date().getFullYear();
+            const targetYear = Math.max(nowYear, 2027);
+            const effective = eng.resolveEffectiveRule(rules, {
+                branchScope: filterWilayah,
+                date: targetYear + '-01-01'
+            });
+
+            if (yearBadge) {
+                yearBadge.textContent = 'Tahun Buku ' + effective.fiscal_year + ' (' + effective.branch_scope + ')';
+            }
+            if (effBadge) {
+                effBadge.textContent = 'Berlaku mulai: ' + eng.toIsoDate(effective.effective_from);
+            }
+            if (subEl) {
+                const scopeLabel = filterWilayah && filterWilayah !== 'Semua' ? filterWilayah : 'Konsolidasi (GLOBAL)';
+                subEl.textContent = 'Kebijakan aktif untuk ' + scopeLabel + ' — terpisah dari realisasi kas & penyaluran aktual.';
+            }
+
+            const ordered = (effective.items || []).slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+            barEl.innerHTML = ordered.map(it => {
+                const meta = eng.CATEGORY_META_MAP[it.category_key] || { color: '#64748b', shortLabel: it.category_key };
+                const pct = Number(it.percentage) || 0;
+                return '<div style="width:' + pct + '%;background:' + meta.color + ';" title="' + meta.shortLabel + ': ' + pct + '%"></div>';
+            }).join('');
+
+            gridEl.innerHTML = ordered.map(it => {
+                const meta = eng.CATEGORY_META_MAP[it.category_key] || { label: it.category_key, shortLabel: it.category_key, bg: 'bg-slate-50 border-slate-200 text-slate-900', dot: 'bg-slate-600' };
+                const pct = Number(it.percentage) || 0;
+                return '<div class="p-3 rounded-xl border ' + meta.bg + ' flex items-center justify-between gap-2">' +
+                    '<div class="flex items-center gap-2 min-w-0">' +
+                        '<span class="w-2.5 h-2.5 rounded-full ' + meta.dot + ' shrink-0"></span>' +
+                        '<div class="min-w-0">' +
+                            '<div class="font-bold text-xs text-on-surface truncate">' + meta.shortLabel + '</div>' +
+                            '<div class="text-[10px] opacity-75 truncate">' + meta.label + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<span class="text-xs font-extrabold font-mono px-2 py-0.5 rounded-full bg-white border border-outline-variant/40 text-primary shrink-0">' + pct.toFixed(pct % 1 === 0 ? 0 : 2) + '%</span>' +
+                '</div>';
+            }).join('');
         }
 
         function renderPillarDonutChart(filterWilayah, overviewStats) {
@@ -282,15 +377,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             const circumference = 2 * Math.PI * 65;
             let accumulatedOffset = 0;
 
-            const strokeSegments = pillarStats.map(item => {
-                const pct = grandTotal > 0 ? (item.amount / grandTotal) * 100 : 20;
+            const strokeSegments = grandTotal > 0 ? pillarStats.map(item => {
+                const pct = (item.amount / grandTotal) * 100;
                 const strokeLength = (pct / 100) * circumference;
                 const seg = `<circle cx="80" cy="80" r="65" fill="none" stroke="${item.color}" stroke-width="22" 
                     stroke-dasharray="${strokeLength.toFixed(1)} ${(circumference - strokeLength).toFixed(1)}" 
                     stroke-dashoffset="${(-accumulatedOffset).toFixed(1)}" class="transition-all duration-700 hover:opacity-85 cursor-pointer"></circle>`;
                 accumulatedOffset += strokeLength;
                 return seg;
-            }).join('');
+            }).join('') : '';
 
             containerChart.innerHTML = `
                 <div class="relative flex items-center justify-center">
@@ -323,10 +418,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
         document.addEventListener('DOMContentLoaded', () => {
             renderPublicReport();
+            loadPublicAllocationRules();
             if (window.wizStore && typeof window.wizStore.syncFromCloud === 'function') {
                 window.wizStore.syncFromCloud(true).then(() => renderPublicReport()).catch(() => {});
             }
         });
+
+        window.addEventListener('wiz-allocation-rules-changed', () => loadPublicAllocationRules());
 
         window.addEventListener('wiz-sync-complete', renderPublicReport);
         window.addEventListener('wiz-donations-changed', renderPublicReport);

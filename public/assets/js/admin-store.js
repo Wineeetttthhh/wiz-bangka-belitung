@@ -672,18 +672,51 @@
      * Hitung alokasi Infak Umum dari suatu nominal untuk wilayah tertentu.
      * Kembalikan array item { key, percent, amount, subAllocation }
      */
-    function calcInfakUmumAllocation(amount, wilayah) {
+    function calcInfakUmumAllocation(amount, wilayah, options) {
         const targetWilayah = wilayah || 'Pangkalpinang';
-        const rule = (typeof allocationRulesManager !== 'undefined' && allocationRulesManager.get)
+        const legacyRule = (typeof allocationRulesManager !== 'undefined' && allocationRulesManager.get)
             ? (allocationRulesManager.get(targetWilayah) || ALLOCATION_RULES[targetWilayah] || ALLOCATION_RULES['Pangkalpinang'])
             : (ALLOCATION_RULES[targetWilayah] || ALLOCATION_RULES['Pangkalpinang']);
-        if (!rule || !rule.mainAllocation) return [];
-        const validation = validateAllocationRule(rule.mainAllocation);
-        if (!validation.valid) return [];
         const numAmount = Number(amount) || 0;
-        return rule.mainAllocation.map(item => {
+
+        if (typeof window !== 'undefined' && window.wizAllocationEngine) {
+            const eng = window.wizAllocationEngine;
+            const rules = eng.loadLocalRules();
+            const effective = eng.resolveEffectiveRule(rules, {
+                branchScope: targetWilayah,
+                date: (options && options.date) || new Date()
+            });
+            const allocated = eng.allocateMonthlyInfak(numAmount, effective.items, {
+                remainderStrategy: (options && options.remainderStrategy) || 'SAVING'
+            });
+            return allocated.lines.map(line => {
+                const meta = eng.CATEGORY_META_MAP[line.category_key];
+                const legacyKey = (meta && meta.legacyName) || line.label;
+                const subRule = legacyRule && legacyRule.subAllocation && legacyRule.subAllocation[legacyKey]
+                    ? legacyRule.subAllocation[legacyKey]
+                    : null;
+                return {
+                    key: legacyKey,
+                    category_key: line.category_key,
+                    percent: line.percentage,
+                    amount: line.amount_idr,
+                    base_amount: line.base_amount,
+                    rounding_adjustment: line.rounding_adjustment,
+                    rule_id: effective.id || null,
+                    fiscal_year: effective.fiscal_year,
+                    branch_scope: effective.branch_scope,
+                    effective_from: effective.effective_from,
+                    subAllocation: subRule
+                };
+            });
+        }
+
+        if (!legacyRule || !legacyRule.mainAllocation) return [];
+        const validation = validateAllocationRule(legacyRule.mainAllocation);
+        if (!validation.valid) return [];
+        return legacyRule.mainAllocation.map(item => {
             const pillarAmount = Math.round(numAmount * (Number(item.percent) || 0) / 100);
-            const subRule = rule.subAllocation && rule.subAllocation[item.key] ? rule.subAllocation[item.key] : null;
+            const subRule = legacyRule.subAllocation && legacyRule.subAllocation[item.key] ? legacyRule.subAllocation[item.key] : null;
             return {
                 key: item.key,
                 percent: Number(item.percent) || 0,
@@ -6847,15 +6880,49 @@
                 }
             });
 
-            // Alokasi Operasional Amil: Pangkalpinang 13%, Sungailiat 14%
-            const rawOpsPKP = Math.round(sumPKP * 0.13);
-            const rawOpsSungailiat = Math.round(sumSungailiat * 0.14);
+            // Target Persentase Operasional dinamis berbasis periode & cabang (tidak lagi hardcode 13% / 14%)
+            const eng = (typeof window !== 'undefined' && window.wizAllocationEngine) ? window.wizAllocationEngine : null;
+            const periodRules = eng ? eng.loadLocalRules() : [];
+            const targetInfoPKP = eng
+                ? eng.getOperationalTargetPercent(periodRules, { branchScope: 'PKP', date: filterMonth })
+                : { percent: 20, fiscalYear: Number(String(filterMonth).slice(0, 4)) || 2027, branchScope: 'PKP', sourceScope: 'GLOBAL', effectiveFrom: '2027-01-01' };
+            const targetInfoSungailiat = eng
+                ? eng.getOperationalTargetPercent(periodRules, { branchScope: 'SUNGAILIAT', date: filterMonth })
+                : { percent: 20, fiscalYear: Number(String(filterMonth).slice(0, 4)) || 2027, branchScope: 'SUNGAILIAT', sourceScope: 'GLOBAL', effectiveFrom: '2027-01-01' };
+
+            const targetOpsPercentPKP = Number(targetInfoPKP.percent) || 0;
+            const targetOpsPercentSungailiat = Number(targetInfoSungailiat.percent) || 0;
+
+            // Alokasi Operasional Target (integer basis points agar bebas floating-point drift)
+            const rawOpsPKP = Math.round((sumPKP * Math.round(targetOpsPercentPKP * 100)) / 10000);
+            const rawOpsSungailiat = Math.round((sumSungailiat * Math.round(targetOpsPercentSungailiat * 100)) / 10000);
+
+            // Realisasi Pengeluaran Operasional aktual dari disbursements pada periode yang sama
+            const allDisbursements = getStore(STORAGE_KEYS.DISBURSEMENTS) || [];
+            let actualOpsDisbursedPKP = 0;
+            let actualOpsDisbursedSungailiat = 0;
+            allDisbursements.forEach(dsb => {
+                if (!dsb) return;
+                const dDate = String(dsb.tanggalPenyaluran || dsb.tanggal_penyaluran || dsb.disbursedAt || dsb.createdAt || '');
+                if (!dDate.startsWith(filterMonth)) return;
+                const cat = String(dsb.category || dsb.disbursement_category || '').toLowerCase();
+                const prog = String(dsb.program || '').toLowerCase();
+                const isOps = cat.includes('operasional') || cat.includes('operational') || prog.includes('operasional');
+                if (!isOps) return;
+                const amt = Number(dsb.amount) || 0;
+                const wil = String(dsb.wilayah || '').toLowerCase();
+                if (wil.includes('sungailiat')) {
+                    actualOpsDisbursedSungailiat += amt;
+                } else {
+                    actualOpsDisbursedPKP += amt;
+                }
+            });
 
             // Sisa Operasional setelah dikurangi hak fix 6% mitra yang dihimpun:
             const rawPoolPKP = Math.max(0, rawOpsPKP - fee6PercentPKP);
             const rawPoolSungailiat = Math.max(0, rawOpsSungailiat - fee6PercentSungailiat);
 
-            // Jika admin menginput editan manual Total Operasional Kotor (13% / 14%):
+            // Jika admin menginput editan manual Total Operasional Kotor:
             const overrideOpsPkp = (effOverrides && effOverrides.overridePoolPkp !== undefined && effOverrides.overridePoolPkp !== null && effOverrides.overridePoolPkp !== '')
                 ? Math.max(0, Number(effOverrides.overridePoolPkp))
                 : null;
@@ -6863,9 +6930,15 @@
                 ? Math.max(0, Number(effOverrides.overridePoolSungailiat))
                 : null;
 
-            // Jika diedit, sistem otomatis memotong hak 6% mitra dari total operasional kotor yang diedit:
             const final_ops_pkp = overrideOpsPkp !== null ? overrideOpsPkp : rawOpsPKP;
             const final_ops_sungailiat = overrideOpsSungailiat !== null ? overrideOpsSungailiat : rawOpsSungailiat;
+
+            const kpiMetricsPKP = eng
+                ? eng.computeOperationalKpiMetrics({ targetPercent: targetOpsPercentPKP, actualIncomeIdr: sumPKP, actualOperationalIdr: actualOpsDisbursedPKP })
+                : { targetPercent: targetOpsPercentPKP, targetBudgetIdr: rawOpsPKP, actualIncomeIdr: sumPKP, actualOperationalIdr: actualOpsDisbursedPKP, actualPercent: sumPKP > 0 ? Number(((actualOpsDisbursedPKP / sumPKP) * 100).toFixed(2)) : 0, varianceIdr: actualOpsDisbursedPKP - rawOpsPKP, variancePercent: 0, status: sumPKP > 0 ? (actualOpsDisbursedPKP <= rawOpsPKP ? 'UNDER_OR_ON_TARGET' : 'OVER_TARGET') : 'NO_INCOME' };
+            const kpiMetricsSungailiat = eng
+                ? eng.computeOperationalKpiMetrics({ targetPercent: targetOpsPercentSungailiat, actualIncomeIdr: sumSungailiat, actualOperationalIdr: actualOpsDisbursedSungailiat })
+                : { targetPercent: targetOpsPercentSungailiat, targetBudgetIdr: rawOpsSungailiat, actualIncomeIdr: sumSungailiat, actualOperationalIdr: actualOpsDisbursedSungailiat, actualPercent: sumSungailiat > 0 ? Number(((actualOpsDisbursedSungailiat / sumSungailiat) * 100).toFixed(2)) : 0, varianceIdr: actualOpsDisbursedSungailiat - rawOpsSungailiat, variancePercent: 0, status: sumSungailiat > 0 ? (actualOpsDisbursedSungailiat <= rawOpsSungailiat ? 'UNDER_OR_ON_TARGET' : 'OVER_TARGET') : 'NO_INCOME' };
 
             const final_pool_pkp = Math.max(0, final_ops_pkp - fee6PercentPKP);
             const final_pool_sungailiat = Math.max(0, final_ops_sungailiat - fee6PercentSungailiat);
@@ -6882,6 +6955,12 @@
                 totalVerifiedDonations: sumPKP + sumSungailiat,
                 donationsPKP: sumPKP,
                 countPKP,
+                targetOpsPercentPKP,
+                targetOpsSourcePKP: targetInfoPKP.sourceScope,
+                targetOpsYearPKP: targetInfoPKP.fiscalYear,
+                targetOpsEffectiveFromPKP: targetInfoPKP.effectiveFrom,
+                actualOpsDisbursedPKP,
+                kpiMetricsPKP,
                 rawOpsPKP,
                 totalOpsPKP: final_ops_pkp,
                 rawPoolPKP,
@@ -6891,6 +6970,12 @@
                 isOverriddenPKP: overrideOpsPkp !== null,
                 donationsSungailiat: sumSungailiat,
                 countSungailiat,
+                targetOpsPercentSungailiat,
+                targetOpsSourceSungailiat: targetInfoSungailiat.sourceScope,
+                targetOpsYearSungailiat: targetInfoSungailiat.fiscalYear,
+                targetOpsEffectiveFromSungailiat: targetInfoSungailiat.effectiveFrom,
+                actualOpsDisbursedSungailiat,
+                kpiMetricsSungailiat,
                 rawOpsSungailiat,
                 totalOpsSungailiat: final_ops_sungailiat,
                 rawPoolSungailiat,

@@ -169,7 +169,7 @@ async function supabaseGetMaster() {
 
         if (donationsRes && donationsRes.ok) {
             const donList = await donationsRes.json();
-            if (Array.isArray(donList) && donList.length > 0) {
+            if (Array.isArray(donList)) {
                 master.donations = donList.map(d => ({
                     id: String(d.id),
                     donorName: d.donor_name || 'Hamba Allah',
@@ -201,7 +201,7 @@ async function supabaseGetMaster() {
 
         if (disbRes && disbRes.ok) {
             const disbList = await disbRes.json();
-            if (Array.isArray(disbList) && disbList.length > 0) {
+            if (Array.isArray(disbList)) {
                 master.disbursements = disbList.map(s => ({
                     id: String(s.id),
                     wilayah: s.wilayah || 'Pangkalpinang',
@@ -256,7 +256,7 @@ async function supabaseGetMaster() {
         }
 
         return master;
-    } catch(e) {
+    } catch (e) {
         console.warn('[Sync API] Supabase GET error:', e.message);
         return null;
     }
@@ -274,7 +274,7 @@ async function supabaseSaveMaster(data) {
             })
         });
         return res.ok;
-    } catch(e) {
+    } catch (e) {
         console.warn('[Sync API] Supabase POST error:', e.message);
         return false;
     }
@@ -380,7 +380,7 @@ export default async function handler(req, res) {
                             lastUpdated = j[0].updated_at;
                         }
                     }
-                } catch(e) {}
+                } catch (e) { }
             }
             res.setHeader('Cache-Control', 'public, s-maxage=5, stale-while-revalidate=20');
             return res.status(200).json({
@@ -438,7 +438,7 @@ export default async function handler(req, res) {
         try {
             let body = req.body;
             if (typeof body === 'string') {
-                try { body = JSON.parse(body); } catch(e) { body = {}; }
+                try { body = JSON.parse(body); } catch (e) { body = {}; }
             }
             const bundleData = (body && typeof body.bundle === 'object') ? body.bundle : {};
             const incoming = { ...bundleData, ...body };
@@ -475,7 +475,7 @@ export default async function handler(req, res) {
                         },
                         body: JSON.stringify(newsPayload)
                     });
-                } catch(e) {
+                } catch (e) {
                     console.warn('[Sync API] save_news Supabase error:', e.message);
                 }
 
@@ -513,7 +513,7 @@ export default async function handler(req, res) {
                         const errText = await storageRes.text();
                         console.warn('[Sync API] upload_news_image failed:', errText);
                     }
-                } catch(e) {
+                } catch (e) {
                     console.warn('[Sync API] upload_news_image exception:', e.message);
                 }
                 return res.status(500).json({ status: 'error', message: 'Gagal mengunggah foto ke storage' });
@@ -529,7 +529,7 @@ export default async function handler(req, res) {
                             'Prefer': 'return=minimal'
                         }
                     });
-                } catch(e) {}
+                } catch (e) { }
 
                 invalidateCache();
                 return res.status(200).json({ status: 'success', action: 'delete_news', id: body.id });
@@ -683,7 +683,7 @@ export default async function handler(req, res) {
                     return timeB - timeA;
                 });
                 master.updatedAt = new Date().toISOString();
-                supabaseSaveMaster(master).catch(() => {});
+                supabaseSaveMaster(master).catch(() => { });
 
                 // 3. Invalidate caches
                 invalidateCache();
@@ -707,7 +707,7 @@ export default async function handler(req, res) {
                 if (master.news) {
                     master.news = master.news.filter(n => String(n.id) !== targetId);
                     master.updatedAt = new Date().toISOString();
-                    supabaseSaveMaster(master).catch(() => {});
+                    supabaseSaveMaster(master).catch(() => { });
                 }
 
                 // 3. Invalidate caches
@@ -730,7 +730,7 @@ export default async function handler(req, res) {
                 // 2. Clear master news state
                 master.news = [];
                 master.updatedAt = new Date().toISOString();
-                supabaseSaveMaster(master).catch(() => {});
+                supabaseSaveMaster(master).catch(() => { });
 
                 // 3. Invalidate caches
                 invalidateCache();
@@ -820,7 +820,7 @@ export default async function handler(req, res) {
                     return res.status(400).json({ status: 'error', message: 'mitra_id and periode_bulan are required' });
                 }
                 if (!master.kpi_mitra) master.kpi_mitra = [];
-                const idx = master.kpi_mitra.findIndex(x => 
+                const idx = master.kpi_mitra.findIndex(x =>
                     String(x.mitraId || x.mitra_id || '').toLowerCase() === mId.toLowerCase() &&
                     String(x.periodeBulan || x.periode_bulan) === pMonth
                 );
@@ -852,7 +852,7 @@ export default async function handler(req, res) {
                     method: 'POST',
                     headers: supabaseHeaders,
                     body: JSON.stringify(kpiDbPayload)
-                }).catch(() => {});
+                }).catch(() => { });
 
                 await supabaseSaveMaster(master);
                 invalidateCache();
@@ -935,7 +935,7 @@ export default async function handler(req, res) {
                     const inMid = String(ink.mitraId || ink.mitra_id || '').toLowerCase();
                     const inP = String(ink.periodeBulan || ink.periode_bulan || '');
                     if (!inMid || !inP) return;
-                    const idx = master.kpi_mitra.findIndex(ex => 
+                    const idx = master.kpi_mitra.findIndex(ex =>
                         String(ex.mitraId || ex.mitra_id || '').toLowerCase() === inMid &&
                         String(ex.periodeBulan || ex.periode_bulan || '') === inP
                     );
@@ -1051,13 +1051,13 @@ export default async function handler(req, res) {
                 await Promise.allSettled(syncTasks);
             }
 
-            master.deleted_ids         = Array.from(new Set([...(master.deleted_ids || []),         ...deletedIds]));
-            master.deleted_news_ids    = [];
-            master.deleted_disb_ids    = Array.from(new Set([...(master.deleted_disb_ids || []),     ...deletedDisbIds]));
-            master.deleted_ref_ids     = Array.from(new Set([...(master.deleted_ref_ids || []),      ...deletedRefIds]));
-            master.deleted_quote_ids   = Array.from(new Set([...(master.deleted_quote_ids || []),    ...deletedQuoteIds]));
-            master.deleted_program_ids = Array.from(new Set([...(master.deleted_program_ids || []),  ...deletedProgramIds]));
-            master.deleted_admin_ids   = Array.from(new Set([...(master.deleted_admin_ids || []),    ...deletedAdminIds]));
+            master.deleted_ids = Array.from(new Set([...(master.deleted_ids || []), ...deletedIds]));
+            master.deleted_news_ids = [];
+            master.deleted_disb_ids = Array.from(new Set([...(master.deleted_disb_ids || []), ...deletedDisbIds]));
+            master.deleted_ref_ids = Array.from(new Set([...(master.deleted_ref_ids || []), ...deletedRefIds]));
+            master.deleted_quote_ids = Array.from(new Set([...(master.deleted_quote_ids || []), ...deletedQuoteIds]));
+            master.deleted_program_ids = Array.from(new Set([...(master.deleted_program_ids || []), ...deletedProgramIds]));
+            master.deleted_admin_ids = Array.from(new Set([...(master.deleted_admin_ids || []), ...deletedAdminIds]));
 
             master.updatedAt = new Date().toISOString();
             memCache = master;
@@ -1071,7 +1071,7 @@ export default async function handler(req, res) {
                 for (const d of master.donations) {
                     if (!d || !d.id) continue;
                     const isValidUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(d.id || ''));
-                    
+
                     const rawProg = d.program_title || d.programSpesifik || d.program || d.programUtama || d.type || 'Infak Umum';
                     const wilayahStr = (d.wilayah && d.wilayah !== '-') ? ` [${d.wilayah}]` : '';
                     const programTitleFormatted = rawProg.includes('[') ? rawProg : `${rawProg}${wilayahStr}`;
@@ -1134,10 +1134,10 @@ export default async function handler(req, res) {
                                 const err = await r.json().catch(() => null);
                                 if (err && err.message && err.message.includes('tanggal_transaksi')) {
                                     delete payload.tanggal_transaksi;
-                                    return fetch(`${SUPABASE_URL}/donations`, { method: 'POST', headers: supabaseHeaders, body: JSON.stringify(payload) }).catch(() => {});
+                                    return fetch(`${SUPABASE_URL}/donations`, { method: 'POST', headers: supabaseHeaders, body: JSON.stringify(payload) }).catch(() => { });
                                 }
                             }
-                        }).catch(() => {})
+                        }).catch(() => { })
                     );
                 }
             }
@@ -1162,7 +1162,7 @@ export default async function handler(req, res) {
                                 created_at: item.createdAt || item.created_at || new Date().toISOString(),
                                 updated_at: item.updatedAt || new Date().toISOString()
                             })
-                        }).catch(() => {})
+                        }).catch(() => { })
                     );
                 }
             }
@@ -1193,7 +1193,7 @@ export default async function handler(req, res) {
                                 created_at: r.createdAt || r.created_at || new Date().toISOString(),
                                 updated_at: new Date().toISOString()
                             })
-                        }).catch(() => {})
+                        }).catch(() => { })
                     );
                 }
             }
@@ -1233,10 +1233,10 @@ export default async function handler(req, res) {
                                     delete disbPayload.subsidi_details;
                                     delete disbPayload.amount_from_program;
                                     delete disbPayload.amount_from_subsidi;
-                                    return fetch(`${SUPABASE_URL}/disbursements`, { method: 'POST', headers: supabaseHeaders, body: JSON.stringify(disbPayload) }).catch(() => {});
+                                    return fetch(`${SUPABASE_URL}/disbursements`, { method: 'POST', headers: supabaseHeaders, body: JSON.stringify(disbPayload) }).catch(() => { });
                                 }
                             }
-                        }).catch(() => {})
+                        }).catch(() => { })
                     );
                 }
             }
@@ -1252,7 +1252,7 @@ export default async function handler(req, res) {
                             value: master.site_settings,
                             updated_at: new Date().toISOString()
                         })
-                    }).catch(() => {})
+                    }).catch(() => { })
                 );
             }
 
