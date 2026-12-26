@@ -1021,7 +1021,7 @@
             <!-- Section Legacy: Sub-Alokasi Program Spesifik -->
             <div class="space-y-md">
                 <div>
-                    <h3 class="font-headline-md text-base font-bold text-on-surface">Sub-Alokasi Internal Program Spesifik</h3>
+                    <h3 class="font-headline-md text-base font-bold text-on-surface">Ringkasan Alokasi Aktif &amp; Sub-Alokasi Program Spesifik</h3>
                     <p class="font-caption text-caption text-on-surface-variant">Distribusi internal tiap pilar Berkah ke program spesifik per wilayah (Pangkalpinang &amp; Sungailiat).</p>
                 </div>
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter" id="allocation-rules-container"></div>
@@ -4685,9 +4685,13 @@
                     };
                     badge.textContent = labels[res.source] || 'Aktif';
                 }
+                if (window.wizStore && wizStore.allocationRulesManager && wizStore.allocationRulesManager.invalidateCache) {
+                    wizStore.allocationRulesManager.invalidateCache();
+                }
                 await renderPeriodAllocationAuditLogs();
                 loadRuleIntoEditor();
                 _paLoadedOnce = true;
+                if (typeof renderAllocationRulesSection === 'function') renderAllocationRulesSection();
             } catch (e) {
                 if (badge) badge.textContent = 'Fallback Lokal 2027';
                 _paRulesCache = window.wizAllocationEngine.loadLocalRules();
@@ -5038,7 +5042,7 @@
                     <div class="flex justify-between items-center border-b border-outline-variant/30 pb-sm">
                         <div>
                             <h3 class="font-headline-md text-headline-md text-base font-bold text-primary">${wData.label}</h3>
-                            <p class="font-caption text-caption text-on-surface-variant">Lembaga: WIZ Bangka Belitung</p>
+                            <p class="font-caption text-caption text-on-surface-variant">Lembaga: WIZ Bangka Belitung${wData.activeRuleMeta ? ` &bull; <span class="font-semibold text-primary">Aturan Aktif: ${wData.activeRuleMeta.fiscalYear} (${wData.activeRuleMeta.branchScope})</span>` : ''}</p>
                         </div>
                         <span class="px-3 py-1 text-xs font-bold rounded-full ${mainVal.valid ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
                             STATUS: ${mainVal.valid ? 'VALID' : 'INVALID'}

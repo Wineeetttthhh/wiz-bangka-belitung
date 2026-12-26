@@ -532,12 +532,13 @@
             label: 'Infak Umum — Pangkalpinang',
             // Pembagian pilar utama
             mainAllocation: [
-                { key: 'Berkah Hidayah', percent: 35 },
-                { key: 'Berkah Sehat', percent: 5 },
+                { key: 'Operasional', percent: 20 },
+                { key: 'Berkah Hidayah', percent: 24 },
+                { key: 'Berkah Juara', percent: 24 },
                 { key: 'Berkah Peduli', percent: 18 },
-                { key: 'Berkah Juara', percent: 27 },
-                { key: 'Dana Saving', percent: 2 },
-                { key: 'Operasional', percent: 13 }
+                { key: 'Berkah Mandiri', percent: 5 },
+                { key: 'Berkah Sehat', percent: 5 },
+                { key: 'Dana Saving', percent: 4 }
             ],
             // Sub-alokasi per program utama
             subAllocation: {
@@ -597,11 +598,13 @@
         'Sungailiat': {
             label: 'Infak Umum — Sungailiat',
             mainAllocation: [
-                { key: 'Berkah Hidayah', percent: 18 },
+                { key: 'Operasional', percent: 20 },
+                { key: 'Berkah Hidayah', percent: 24 },
+                { key: 'Berkah Juara', percent: 24 },
                 { key: 'Berkah Peduli', percent: 18 },
-                { key: 'Berkah Juara', percent: 40 },
-                { key: 'Dana Saving', percent: 10 },
-                { key: 'Operasional', percent: 14 }
+                { key: 'Berkah Mandiri', percent: 5 },
+                { key: 'Berkah Sehat', percent: 5 },
+                { key: 'Dana Saving', percent: 4 }
             ],
             subAllocation: {
                 'Berkah Hidayah': {
@@ -1445,12 +1448,68 @@
                 });
             } catch(e) {}
 
+            // Single Source of Truth: sinkronkan mainAllocation tiap cabang dari aturan aktif periode/tahun (Supabase)
+            try {
+                if (typeof window !== 'undefined' && window.wizAllocationEngine) {
+                    const eng = window.wizAllocationEngine;
+                    const periodRules = eng.loadLocalRules();
+                    const refDate = new Date();
+                    const targetDate = refDate.getFullYear() < 2027 ? '2027-01-01' : refDate;
+                    ['Pangkalpinang', 'Sungailiat'].forEach(w => {
+                        if (!saved[w]) return;
+                        const effective = eng.resolveEffectiveRule(periodRules, { branchScope: w, date: targetDate });
+                        if (effective && Array.isArray(effective.items) && effective.items.length > 0) {
+                            const ordered = effective.items.slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+                            saved[w].mainAllocation = ordered.map(it => {
+                                const meta = eng.CATEGORY_META_MAP[it.category_key];
+                                return {
+                                    key: (meta && meta.legacyName) || it.category_key,
+                                    category_key: it.category_key,
+                                    percent: Number(it.percentage) || 0
+                                };
+                            });
+                            saved[w].activeRuleMeta = {
+                                ruleId: effective.id || null,
+                                fiscalYear: effective.fiscal_year,
+                                branchScope: effective.branch_scope,
+                                effectiveFrom: eng.toIsoDate(effective.effective_from)
+                            };
+                        }
+                    });
+                }
+            } catch(e) {}
+
             _cachedRules = saved;
             return _cachedRules;
         },
         get(wilayah) {
             const all = this.getAll();
             return (all && all[wilayah]) || ALLOCATION_RULES[wilayah] || null;
+        },
+        getForDate(wilayah, date) {
+            const base = this.get(wilayah);
+            if (!base || typeof window === 'undefined' || !window.wizAllocationEngine) return base;
+            const eng = window.wizAllocationEngine;
+            const periodRules = eng.loadLocalRules();
+            const effective = eng.resolveEffectiveRule(periodRules, { branchScope: wilayah, date: date || new Date() });
+            const ordered = (effective.items || []).slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+            return {
+                ...base,
+                mainAllocation: ordered.map(it => {
+                    const meta = eng.CATEGORY_META_MAP[it.category_key];
+                    return {
+                        key: (meta && meta.legacyName) || it.category_key,
+                        category_key: it.category_key,
+                        percent: Number(it.percentage) || 0
+                    };
+                }),
+                activeRuleMeta: {
+                    ruleId: effective.id || null,
+                    fiscalYear: effective.fiscal_year,
+                    branchScope: effective.branch_scope,
+                    effectiveFrom: eng.toIsoDate(effective.effective_from)
+                }
+            };
         },
         invalidateCache() {
             _cachedRules = null;
@@ -5191,7 +5250,7 @@
                     const dWilayah = d.wilayah || 'Pangkalpinang';
                     if (reqWilayah && dWilayah !== reqWilayah) return;
                     const wRules = (typeof allocationRulesManager !== 'undefined' && allocationRulesManager.get)
-                        ? (allocationRulesManager.get(dWilayah) || ALLOCATION_RULES[dWilayah])
+                        ? ((allocationRulesManager.getForDate ? allocationRulesManager.getForDate(dWilayah, d.tanggalTransaksi || d.tanggal_transaksi || d.createdAt) : allocationRulesManager.get(dWilayah)) || ALLOCATION_RULES[dWilayah])
                         : ALLOCATION_RULES[dWilayah];
                     if (isGeneralInfak(d) && wRules && wRules.mainAllocation) {
                         const sItem = wRules.mainAllocation.find(i => i.key === 'Dana Saving');
@@ -5231,7 +5290,7 @@
                     const dWilayah = d.wilayah || 'Pangkalpinang';
                     if (reqWilayah && dWilayah !== reqWilayah) return;
                     const wRules = (typeof allocationRulesManager !== 'undefined' && allocationRulesManager.get)
-                        ? (allocationRulesManager.get(dWilayah) || ALLOCATION_RULES[dWilayah])
+                        ? ((allocationRulesManager.getForDate ? allocationRulesManager.getForDate(dWilayah, d.tanggalTransaksi || d.tanggal_transaksi || d.createdAt) : allocationRulesManager.get(dWilayah)) || ALLOCATION_RULES[dWilayah])
                         : ALLOCATION_RULES[dWilayah];
                     if (isGeneralInfak(d) && wRules && wRules.mainAllocation) {
                         const opItem = wRules.mainAllocation.find(i => i.key === 'Operasional');
@@ -5312,7 +5371,7 @@
                 const dWilayah = d.wilayah || 'Pangkalpinang';
                 if (reqWilayah && dWilayah !== reqWilayah) return;
                 const wRules = (typeof allocationRulesManager !== 'undefined' && allocationRulesManager.get) 
-                    ? (allocationRulesManager.get(dWilayah) || ALLOCATION_RULES[dWilayah])
+                    ? ((allocationRulesManager.getForDate ? allocationRulesManager.getForDate(dWilayah, d.tanggalTransaksi || d.tanggal_transaksi || d.createdAt) : allocationRulesManager.get(dWilayah)) || ALLOCATION_RULES[dWilayah])
                     : ALLOCATION_RULES[dWilayah];
 
                 if (isGeneralInfak(d)) {
@@ -5494,7 +5553,7 @@
                 if (isGeneralInfak(d)) {
                     const dWilayah = d.wilayah || 'Pangkalpinang';
                     const wRules = (typeof allocationRulesManager !== 'undefined' && allocationRulesManager.get) 
-                        ? (allocationRulesManager.get(dWilayah) || ALLOCATION_RULES[dWilayah])
+                        ? ((allocationRulesManager.getForDate ? allocationRulesManager.getForDate(dWilayah, d.tanggalTransaksi || d.tanggal_transaksi || d.createdAt) : allocationRulesManager.get(dWilayah)) || ALLOCATION_RULES[dWilayah])
                         : ALLOCATION_RULES[dWilayah];
 
                     if (wRules && wRules.mainAllocation) {
@@ -5688,7 +5747,7 @@
                 const dAmount = Number(d.amount) || 0;
 
                 const wRules = (typeof allocationRulesManager !== 'undefined' && allocationRulesManager.get)
-                    ? (allocationRulesManager.get(dWilayah) || ALLOCATION_RULES[dWilayah] || ALLOCATION_RULES['Pangkalpinang'])
+                    ? ((allocationRulesManager.getForDate ? allocationRulesManager.getForDate(dWilayah, d.tanggalTransaksi || d.tanggal_transaksi || d.createdAt) : allocationRulesManager.get(dWilayah)) || ALLOCATION_RULES[dWilayah] || ALLOCATION_RULES['Pangkalpinang'])
                     : (ALLOCATION_RULES[dWilayah] || ALLOCATION_RULES['Pangkalpinang']);
 
                 if (isGeneralInfak(d)) {
@@ -5947,7 +6006,9 @@
                 if (wilayah && wilayah !== 'Semua' && dWilayah !== wilayah) return;
 
                 if (isGeneralInfak(d)) {
-                    const wObj = ruleData[dWilayah];
+                    const wObj = (allocationRulesManager && allocationRulesManager.getForDate)
+                        ? (allocationRulesManager.getForDate(dWilayah, d.tanggalTransaksi || d.tanggal_transaksi || d.createdAt) || ruleData[dWilayah])
+                        : ruleData[dWilayah];
                     if (wObj && wObj.mainAllocation && wObj.subAllocation) {
                         const mainAllocMap = new Map();
                         wObj.mainAllocation.forEach(m => mainAllocMap.set(m.key, m.percent || 0));
@@ -7634,5 +7695,12 @@
         window.getPillarPrograms = getPillarPrograms;
     }
 
+    if (typeof window !== 'undefined') {
+        window.addEventListener('wiz-allocation-rules-changed', () => {
+            if (typeof allocationRulesManager !== 'undefined' && allocationRulesManager.invalidateCache) {
+                allocationRulesManager.invalidateCache();
+            }
+        });
+    }
     console.log('[WIZ Store] Initialized with real-time cloud sync & 10s auto-polling. Collections ready.');
 })();
