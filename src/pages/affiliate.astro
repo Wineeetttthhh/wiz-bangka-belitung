@@ -6,7 +6,7 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
 
 <MitraLayout
     title="Portal Member & Pendaftaran Mitra Penghimpunan Kebaikan — WIZ Bangka Belitung"
-    description="Daftar sebagai Mitra Penghimpunan Resmi WIZ Bangka Belitung. Dapatkan Kode Referral khusus, bagi link kebaikan dan peroleh hak insentif 6% atas setiap donasi yang Anda himpun."
+    description="Daftar sebagai Mitra Penghimpunan Resmi WIZ Bangka Belitung. Dapatkan Kode Referral khusus, bagi link kebaikan dan peroleh hak insentif 10% atas setiap donasi yang Anda himpun."
     image="/assets/images/default-program-wiz.png"
 >
     <!-- Server-rendered Initial Program & Quote Catalog Data -->
@@ -53,7 +53,7 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
             </div>
             <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight">Portal Mitra Penghimpunan Kebaikan</h1>
             <p class="text-xs sm:text-base text-emerald-100 max-w-2xl mx-auto leading-relaxed">
-                Jadilah jembatan kebaikan ummat. Sebarkan link program donasi resmi WIZ Bangka Belitung, raih pahala jariyah tanpa batas, dan peroleh <strong>Hak Insentif 6%</strong> atas setiap donasi yang terhimpun secara transparan!
+                Jadilah jembatan kebaikan ummat. Sebarkan link program donasi resmi WIZ Bangka Belitung, raih pahala jariyah tanpa batas, dan peroleh <strong>Hak Insentif 10%</strong> atas setiap donasi yang terhimpun secara transparan!
             </p>
         </div>
     </section>
@@ -358,7 +358,7 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
             <!-- SUBTAB 1: Performance Dashboard & KPI -->
             <div id="subtab-kpi" class="member-subtab space-y-6 sm:space-y-8 w-full">
 
-                <!-- 3 Dashboard Metric Cards: Role-Based Restricted View (Hak 6% + Akumulasi Poin Saja) -->
+                <!-- 3 Dashboard Metric Cards: Role-Based Restricted View (Hak 10% + Akumulasi Poin Saja) -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 w-full">
                     <!-- Card 1: Total Donasi Dihimpun -->
                     <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
@@ -373,17 +373,17 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
                         <p class="text-[11px] text-slate-400 font-medium border-t border-slate-100 pt-1.5">Penghimpunan donasi melalui link &amp; QR Anda</p>
                     </div>
 
-                    <!-- Card 2: Hak Insentif Amil (6%) -->
+                    <!-- Card 2: Hak Insentif Amil (10%) -->
                     <div class="bg-gradient-to-br from-emerald-50 to-teal-50 p-4 sm:p-5 rounded-2xl border border-emerald-200 shadow-xs space-y-2">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] text-emerald-900 font-bold uppercase tracking-wider">Hak Insentif Amil (6%)</span>
+                            <span class="text-[11px] text-emerald-900 font-bold uppercase tracking-wider">Hak Insentif Amil (10%)</span>
                             <span class="material-symbols-outlined text-emerald-700 text-lg">account_balance_wallet</span>
                         </div>
                         <div>
                             <span id="kpi-fix-fee-amount" class="text-2xl sm:text-3xl font-black text-emerald-900 block">Rp 0</span>
                             <p class="text-xs font-semibold text-amber-800 mt-1" id="kpi-pending-info">Sisa Pending: Rp 0</p>
                         </div>
-                        <p class="text-[11px] text-emerald-700/70 font-medium border-t border-emerald-200/40 pt-1.5" id="kpi-fix-rate-label">Hak amil 6% atas donasi yang dihimpun</p>
+                        <p class="text-[11px] text-emerald-700/70 font-medium border-t border-emerald-200/40 pt-1.5" id="kpi-fix-rate-label">Hak amil 10% atas donasi yang dihimpun</p>
                     </div>
 
                     <!-- Card 3: Evaluasi Kinerja (Akumulasi Poin KPI) -->
@@ -443,7 +443,7 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
                                     <th class="p-3 font-bold">Donatur</th>
                                     <th class="p-3 font-bold">Program</th>
                                     <th class="p-3 font-bold text-right">Nominal</th>
-                                    <th class="p-3 font-bold text-right">Hak Fix (6%)</th>
+                                    <th class="p-3 font-bold text-right">Hak Fix (10%)</th>
                                     <th class="p-3 font-bold text-center">Status</th>
                                 </tr>
                             </thead>
@@ -458,7 +458,7 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
             <div id="subtab-news" class="member-subtab space-y-6 hidden w-full">
                 <div class="border-b border-slate-200 pb-4">
                     <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Kabar Kegiatan &amp; Berita Siap Bagikan</h2>
-                    <p class="text-xs text-slate-500 mt-1">Bagikan dokumentasi penyaluran resmi WIZ Babel ke WhatsApp atau media sosial. Setiap donasi yang masuk dari link berita Anda otomatis terhubung dengan alokasi <strong>Hak Insentif 6%</strong> Anda!</p>
+                    <p class="text-xs text-slate-500 mt-1">Bagikan dokumentasi penyaluran resmi WIZ Babel ke WhatsApp atau media sosial. Setiap donasi yang masuk dari link berita Anda otomatis terhubung dengan alokasi <strong>Hak Insentif 10%</strong> Anda!</p>
                 </div>
 
                 <!-- Featured News Card (Latest News Item) -->
@@ -1243,7 +1243,7 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
             const linkInput = document.getElementById('member-referral-link-input');
             if (linkInput) linkInput.value = donationLink;
 
-            // 3. Update Metric Cards (Role-Based Restricted: Only Hak 6% + KPI Points, No Pool Rupiah)
+            // 3. Update Metric Cards (Role-Based Restricted: Only Hak 10% + KPI Points, No Pool Rupiah)
             const kpiAmt = document.getElementById('kpi-total-amount');
             const kpiDonCount = document.getElementById('kpi-donation-count-info');
             const kpiTierBadge = document.getElementById('kpi-tier-badge');
@@ -1258,7 +1258,7 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
             if (kpiFixFeeAmount) kpiFixFeeAmount.textContent = `Rp ${(mKpi.monthEarnedFee || 0).toLocaleString('id-ID')}`;
             if (kpiFixRateLabel) kpiFixRateLabel.textContent = `Hak amil ${mKpi.fixRatePercent || 6}% atas donasi langsung`;
             if (kpiPendingInfo) {
-                // Strictly based on 6% earned fee, no pool conversion
+                // Strictly based on 10% earned fee, no pool conversion
                 const pendingBal = mitra.pendingBalance !== undefined ? mitra.pendingBalance : (mKpi.monthEarnedFee || 0);
                 kpiPendingInfo.textContent = `Sisa Pending: Rp ${pendingBal.toLocaleString('id-ID')}`;
             }
@@ -1707,7 +1707,7 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
                             </p>
                             <div class="pt-1 flex items-center justify-between text-[11px] font-semibold text-slate-600">
                                 <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-mono">${targetFormatted}</span>
-                                <span class="text-slate-400 font-normal">Komisi 6%</span>
+                                <span class="text-slate-400 font-normal">Komisi 10%</span>
                             </div>
                         </div>
                         <div class="pt-2 border-t border-slate-100 flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
@@ -1794,7 +1794,7 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
             const activeRef = (currentLoggedAffiliate ? (currentLoggedAffiliate.code || currentLoggedAffiliate.id) : '') || (sessionStorage.getItem('wiz_active_ref_id') || 'WIZ');
             const canonicalUrl = `https://www.wizbangkabelitung.or.id/program/${encodeURIComponent(slug)}?ref=${encodeURIComponent(activeRef)}`;
             navigator.clipboard.writeText(canonicalUrl).then(() => {
-                alert(`✅ Link Program "${title}" (${activeRef}) berhasil disalin:\n\n${canonicalUrl}\n\nSetiap donasi dari link ini otomatis tersambung ke hak insentif 6% Anda.`);
+                alert(`✅ Link Program "${title}" (${activeRef}) berhasil disalin:\n\n${canonicalUrl}\n\nSetiap donasi dari link ini otomatis tersambung ke hak insentif 10% Anda.`);
             });
         }
 
@@ -1806,7 +1806,7 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
 
         function copyProgramShareLink(url) {
             navigator.clipboard.writeText(url).then(() => {
-                alert(`✅ Link Program berhasil disalin:\n\n${url}\n\nSetiap donasi dari link ini otomatis tersambung ke hak insentif 6% Anda.`);
+                alert(`✅ Link Program berhasil disalin:\n\n${url}\n\nSetiap donasi dari link ini otomatis tersambung ke hak insentif 10% Anda.`);
             });
         }
 

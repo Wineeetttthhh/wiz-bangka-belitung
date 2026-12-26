@@ -229,7 +229,7 @@ const SUPABASE_CONFIG = {
             if (rawProg && rawProg !== '-') extraMeta.push(`Program: ${rawProg}`);
             if (data.referral_id || data.referralId || data.referral_code || data.referralCode) {
                 const refCode = data.referral_code || data.referralCode || data.referral_id || data.referralId;
-                const refRate = data.referral_rate !== undefined ? data.referral_rate : (data.referralRate !== undefined ? data.referralRate : 6);
+                const refRate = data.referral_rate !== undefined ? data.referral_rate : (data.referralRate !== undefined ? data.referralRate : 10);
                 const refFee = data.referral_fee !== undefined ? data.referral_fee : (data.referralFee !== undefined ? data.referralFee : 0);
                 const addBonus = Number(data.additional_bonus || data.additionalBonus || 0);
                 extraMeta.push(`Mitra: ${refCode} (${refRate}% - Rp ${refFee}${addBonus > 0 ? ' + Bonus Rp ' + addBonus : ''})`);
@@ -335,7 +335,7 @@ const SUPABASE_CONFIG = {
                 bank_name: String(data.bank_name || data.bankName || '-'),
                 account_number: String(data.account_number || data.accountNumber || '-'),
                 account_holder: String(data.account_holder || data.accountHolder || data.name || '-'),
-                default_rate: Number(data.default_rate !== undefined ? data.default_rate : (data.defaultRate !== undefined ? data.defaultRate : 6)),
+                default_rate: Number(data.default_rate !== undefined ? data.default_rate : (data.defaultRate !== undefined ? data.defaultRate : 10)),
                 status: String(data.status || 'active'),
                 notes: notesWithPin,
                 created_at: data.created_at || data.createdAt || new Date().toISOString(),
@@ -362,7 +362,7 @@ const SUPABASE_CONFIG = {
                     bankName: r.bank_name,
                     accountNumber: r.account_number,
                     accountHolder: r.account_holder,
-                    defaultRate: Number(r.default_rate) || 6,
+                    defaultRate: Number(r.default_rate) || 10,
                     status: r.status || 'active',
                     notes: r.notes ? r.notes.replace(/\s*\[PIN:[^\]]+\]/, '').trim() : '',
                     pin: pinVal,

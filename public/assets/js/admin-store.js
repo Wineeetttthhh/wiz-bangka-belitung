@@ -6154,7 +6154,7 @@
         return { overridePoolPkp: null, overridePoolSungailiat: null };
     }
 
-    // ─── Referrals (Hak 6% Perantara) Module ────────────────
+    // ─── Referrals (Hak 10% Mitra Penghimpunan) Module ──────
     const referrals = {
         getAll() {
             const deletedRefSet = getDeletedRefIds();
@@ -6188,7 +6188,7 @@
                 const donationsCount = verifiedDonations.length;
                 const totalDonationAmount = verifiedDonations.reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
                 const totalFee6Percent = verifiedDonations.reduce((sum, d) => {
-                    const rate = d.referralRate !== undefined ? Number(d.referralRate) : Number(ref.defaultRate || 6);
+                    const rate = d.referralRate !== undefined ? Number(d.referralRate) : Number(ref.defaultRate || (typeof window !== 'undefined' && window.wizAllocationEngine ? window.wizAllocationEngine.getDefaultMitraRate(d.tanggalTransaksi || d.tanggal_transaksi || d.createdAt) : 10));
                     const fee = d.referralFee !== undefined ? Number(d.referralFee) : Math.round((Number(d.amount) || 0) * (rate / 100));
                     return sum + fee;
                 }, 0);
@@ -6281,7 +6281,7 @@
                 bankName: (bankName || '-').trim(),
                 accountNumber: (accountNumber || '-').trim(),
                 accountHolder: (accountHolder || cleanName).trim(),
-                defaultRate: 6,
+                defaultRate: 10,
                 pin: cleanPin,
                 status: 'active',
                 notes: cleanNotes,
@@ -6316,7 +6316,7 @@
                                 bankName: r.bank_name || r.bankName || '-',
                                 accountNumber: r.account_number || r.accountNumber || '-',
                                 accountHolder: r.account_holder || r.accountHolder || r.name || '-',
-                                defaultRate: Number(r.default_rate !== undefined ? r.default_rate : 6),
+                                defaultRate: Number(r.default_rate !== undefined ? r.default_rate : 10),
                                 status: r.status || 'active',
                                 pin: rPin,
                                 notes: r.notes || '-',
@@ -6416,7 +6416,7 @@
                 accountNumber: data.accountNumber || '-',
                 accountHolder: data.accountHolder || data.name,
                 cabang: data.cabang || 'Pangkalpinang', // 'Pangkalpinang' | 'Sungailiat' | 'Wilayah'
-                defaultRate: Number(data.defaultRate) || 6,
+                defaultRate: Number(data.defaultRate) || 10,
                 pin: data.pin || (data.phone ? data.phone.slice(-4) : '1234'),
                 status: data.status || 'active',
                 notes: data.notes || '',
@@ -6625,7 +6625,7 @@
 
             const monthDonationCount = myMonthDonations.length;
             const monthTotalAmount = myMonthDonations.reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
-            const fixRatePercent = Number(ref?.defaultRate || ref?.rate || 6);
+            const fixRatePercent = Number(ref?.defaultRate || ref?.rate || (typeof window !== 'undefined' && window.wizAllocationEngine ? window.wizAllocationEngine.getDefaultMitraRate(filterMonth) : 10));
             const monthEarnedFee = Math.round(monthTotalAmount * (fixRatePercent / 100));
 
             // 2. Fetch KPI record for this mitra
@@ -6675,6 +6675,9 @@
                 kpiPoints,
                 kpiRecord,
                 totalGlobalPoints,
+                defaultMitraRate: (typeof window !== 'undefined' && window.wizAllocationEngine) ? window.wizAllocationEngine.getDefaultMitraRate(filterMonth) : (String(filterMonth) >= '2027-01' ? 10 : 6),
+                targetPoolPercentPKP: Math.max(0, Number((targetOpsPercentPKP - ((typeof window !== 'undefined' && window.wizAllocationEngine) ? window.wizAllocationEngine.getDefaultMitraRate(filterMonth) : 10)).toFixed(2))),
+                targetPoolPercentSungailiat: Math.max(0, Number((targetOpsPercentSungailiat - ((typeof window !== 'undefined' && window.wizAllocationEngine) ? window.wizAllocationEngine.getDefaultMitraRate(filterMonth) : 10)).toFixed(2))),
                 totalPoolWilayah,
                 poolPortionPercent,
                 additionalIncentive,
@@ -6926,7 +6929,7 @@
 
                 let dFee = 0;
                 if (ref) {
-                    const rate = Number(d.referralRate || d.referral_rate || ref.defaultRate || 6);
+                    const rate = Number(d.referralRate || d.referral_rate || (typeof window !== 'undefined' && window.wizAllocationEngine && String(filterMonth) >= '2027-01' ? (Number(ref.defaultRate) === 6 ? 10 : (ref.defaultRate || 10)) : (ref.defaultRate || 6)));
                     dFee = d.referralFee !== undefined ? Number(d.referralFee) : Math.round(amt * (rate / 100));
                 }
 
@@ -6979,7 +6982,7 @@
                 }
             });
 
-            // Sisa Operasional setelah dikurangi hak fix 6% mitra yang dihimpun:
+            // Sisa Operasional (Pool Pengurus Aktif KPI) setelah dikurangi hak fix mitra (10% pada 2027+, 6% pada 2026):
             const rawPoolPKP = Math.max(0, rawOpsPKP - fee6PercentPKP);
             const rawPoolSungailiat = Math.max(0, rawOpsSungailiat - fee6PercentSungailiat);
 
@@ -7044,6 +7047,9 @@
                 fee6PercentSungailiat,
                 overridePoolSungailiat: overrideOpsSungailiat,
                 isOverriddenSungailiat: overrideOpsSungailiat !== null,
+                defaultMitraRate: (typeof window !== 'undefined' && window.wizAllocationEngine) ? window.wizAllocationEngine.getDefaultMitraRate(filterMonth) : (String(filterMonth) >= '2027-01' ? 10 : 6),
+                targetPoolPercentPKP: Math.max(0, Number((targetOpsPercentPKP - ((typeof window !== 'undefined' && window.wizAllocationEngine) ? window.wizAllocationEngine.getDefaultMitraRate(filterMonth) : 10)).toFixed(2))),
+                targetPoolPercentSungailiat: Math.max(0, Number((targetOpsPercentSungailiat - ((typeof window !== 'undefined' && window.wizAllocationEngine) ? window.wizAllocationEngine.getDefaultMitraRate(filterMonth) : 10)).toFixed(2))),
                 totalPoolWilayah,
                 totalPool7Percent: totalPoolWilayah, // Backward-compatibility
                 totalGlobalPoints,

@@ -1382,7 +1382,7 @@
                         <span class="material-symbols-outlined text-2xl">savings</span>
                     </div>
                     <div>
-                        <p class="font-caption text-caption text-on-surface-variant font-semibold">Total Hak Insentif (6%) Periode Ini</p>
+                        <p class="font-caption text-caption text-on-surface-variant font-semibold">Total Hak Insentif Mitra (10%) Periode Ini</p>
                         <h3 id="kpi-ref-fee-total" class="font-headline-md text-headline-md font-bold text-emerald-700">Rp 0</h3>
                     </div>
                 </div>
@@ -1392,7 +1392,7 @@
                         <span class="material-symbols-outlined text-2xl">workspace_premium</span>
                     </div>
                     <div>
-                        <p class="font-caption text-caption text-on-surface-variant font-semibold">Dana Pool Operasional (7%)</p>
+                        <p class="font-caption text-caption text-on-surface-variant font-semibold">Dana Pool Pengurus Aktif (10% KPI)</p>
                         <h3 id="kpi-ref-bonus-total" class="font-headline-md text-headline-md font-bold text-purple-700">Rp 0</h3>
                     </div>
                 </div>
@@ -1416,7 +1416,7 @@
                             <span class="material-symbols-outlined text-primary">badge</span>
                             <span>Daftar Mitra Penghimpunan &amp; Relawan Fundraiser</span>
                         </h3>
-                        <p class="font-caption text-caption text-on-surface-variant">Admin dapat mengedit data mitra, mencatat aktivitas KPI bulanan, dan memantau insentif 6% fix + sisa pool operasional berdasarkan target KPI aktif.</p>
+                        <p class="font-caption text-caption text-on-surface-variant">Admin dapat mengedit data mitra, mencatat aktivitas KPI bulanan, dan memantau hak fix mitra 10% + pool pengurus aktif 10% berdasarkan KPI.</p>
                     </div>
                     <div class="flex items-center gap-2 w-full sm:w-auto">
                         <select id="referral-month-filter" onchange="this.setAttribute('data-user-selected', '1'); renderReferralsSection()" class="text-xs bg-surface border border-outline-variant rounded-lg px-3 py-1.5 font-bold outline-none focus:border-primary">
@@ -1476,7 +1476,7 @@
                             </div>
                             <div class="text-[10px] text-slate-300/80 mt-1.5 border-t border-white/10 pt-1 space-y-0.5">
                                 <div class="flex justify-between">
-                                    <span>Hak 6% Mitra:</span>
+                                    <span id="kpi-label-fix-pkp">Hak 10% Mitra:</span>
                                     <span id="kpi-fee-pkp" class="text-amber-300 font-semibold">- Rp 0</span>
                                 </div>
                                 <div class="flex justify-between font-bold text-emerald-300">
@@ -1529,7 +1529,7 @@
                             </div>
                             <div class="text-[10px] text-slate-300/80 mt-1.5 border-t border-white/10 pt-1 space-y-0.5">
                                 <div class="flex justify-between">
-                                    <span>Hak 6% Mitra:</span>
+                                    <span id="kpi-label-fix-sgl">Hak 10% Mitra:</span>
                                     <span id="kpi-fee-sungailiat" class="text-amber-300 font-semibold">- Rp 0</span>
                                 </div>
                                 <div class="flex justify-between font-bold text-emerald-300">
@@ -2227,7 +2227,7 @@
                     <div class="flex items-center justify-between">
                         <label class="font-label-md text-label-md text-amber-900 font-bold flex items-center gap-1">
                             <span class="material-symbols-outlined text-amber-600 text-sm">handshake</span>
-                            <span>Mitra Penghimpunan (Perantara Donatur - Hak Insentif 6%)</span>
+                            <span>Mitra Penghimpunan (Perantara Donatur - Hak Insentif 10%)</span>
                         </label>
                         <span class="text-[11px] text-amber-800 bg-amber-100 px-2 py-0.5 rounded font-semibold">Hak Amil (Bukan Mustahik)</span>
                     </div>
@@ -2241,7 +2241,7 @@
                         </div>
                         <div>
                             <label class="block font-caption text-caption text-on-surface-variant mb-xs font-semibold">% Alokasi Insentif Mitra (Editable)</label>
-                            <input type="number" id="man-referral-rate" value="6" min="0" max="50" step="0.5" oninput="updateReferralCalc()" class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 font-caption text-on-surface outline-none focus:border-primary font-bold">
+                            <input type="number" id="man-referral-rate" value="10" min="0" max="50" step="0.5" oninput="updateReferralCalc()" class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 font-caption text-on-surface outline-none focus:border-primary font-bold">
                         </div>
                         <div>
                             <label class="block font-caption text-caption text-on-surface-variant mb-xs font-semibold">Insentif Tambahan (Rp)</label>
@@ -2250,7 +2250,7 @@
                     </div>
 
                     <div id="man-referral-calc-preview" class="hidden p-xs bg-amber-100/60 rounded text-[11px] text-amber-900 font-mono flex justify-between items-center">
-                        <span>Hak Insentif (6%): <strong id="ref-calc-fee">Rp 0</strong></span>
+                        <span>Hak Insentif (10%): <strong id="ref-calc-fee">Rp 0</strong></span>
                         <span>Insentif Tambahan: <strong id="ref-calc-bonus">Rp 0</strong></span>
                         <span>Total Insentif Mitra: <strong id="ref-calc-total" class="text-amber-800 font-bold">Rp 0</strong></span>
                     </div>
@@ -2497,7 +2497,7 @@
                     </div>
                     <div>
                         <label class="block font-label-md text-label-md text-on-surface font-semibold mb-xs">Alokasi Insentif Default (%) *</label>
-                        <input type="number" id="ref-default-rate" required value="6" min="0" max="50" step="0.5" class="w-full bg-surface border border-outline-variant rounded-lg px-4 py-2.5 font-body-md text-on-surface focus:border-primary outline-none font-bold text-primary" placeholder="6">
+                        <input type="number" id="ref-default-rate" required value="6" min="0" max="50" step="0.5" class="w-full bg-surface border border-outline-variant rounded-lg px-4 py-2.5 font-body-md text-on-surface focus:border-primary outline-none font-bold text-primary" placeholder="10">
                         <p class="font-caption text-[11px] text-on-surface-variant mt-0.5">Persentase bawaan untuk donasi baru (dapat disesuaikan admin per donasi).</p>
                     </div>
                 </div>
@@ -5358,7 +5358,7 @@
                         <div class="flex justify-between items-center">
                             <p class="font-caption text-caption font-bold text-amber-900 flex items-center gap-1">
                                 <span class="material-symbols-outlined text-sm text-amber-600">handshake</span>
-                                Mitra Penghimpunan Donatur (Hak Amil 6%):
+                                Mitra Penghimpunan Donatur (Hak Amil 10%):
                             </p>
                             <button onclick="editManualDonation('${d.id}'); closeDonationDetail();" class="px-2.5 py-1 bg-amber-600 text-white rounded text-[11px] font-bold hover:bg-amber-700 cursor-pointer transition-colors shadow-xs">
                                 ✏️ Edit Mitra &amp; Alokasi Insentif
@@ -5386,7 +5386,7 @@
                     <div class="col-span-2 p-sm bg-slate-50 rounded-xl border border-dashed border-slate-300 flex justify-between items-center text-xs">
                         <span class="text-slate-600 font-medium">Belum ada Mitra Penghimpunan ditautkan ke donasi ini.</span>
                         <button onclick="editManualDonation('${d.id}'); closeDonationDetail();" class="px-2.5 py-1 bg-amber-600 text-white rounded font-bold hover:bg-amber-700 cursor-pointer transition-colors shadow-xs">
-                            + Tautkan Mitra Penghimpunan (Hak 6%)
+                            + Tautkan Mitra Penghimpunan (Hak 10%)
                         </button>
                     </div>`;
                 }
@@ -9331,7 +9331,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             }
         }
 
-        // ─── Mitra Penghimpunan (Hak 6% Insentif) UI Handlers ─────────
+        // ─── Mitra Penghimpunan (Hak 10% Insentif) UI Handlers ─────────
         
         function populateMonthFilterOptions(elementId, includeAll = true) {
             const el = document.getElementById(elementId);
@@ -9384,7 +9384,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             const payoutSelect = document.getElementById('payout-ref-id');
 
             const optionsHtml = '<option value="">-- Tanpa Mitra Penghimpunan --</option>' +
-                activeRefs.map(r => `<option value="${r.id}">${r.name} (${r.defaultRate || 6}%)</option>`).join('');
+                activeRefs.map(r => `<option value="${r.id}">${r.name} (${r.defaultRate || 10}%)</option>`).join('');
 
             if (manSelect) {
                 const curVal = manSelect.value;
@@ -9405,7 +9405,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             if (refId && wizStore.referrals) {
                 const ref = wizStore.referrals.getById(refId);
                 if (ref && document.getElementById('man-referral-rate')) {
-                    document.getElementById('man-referral-rate').value = ref.defaultRate || 6;
+                    document.getElementById('man-referral-rate').value = ref.defaultRate || 10;
                 }
             }
             updateReferralCalc();
@@ -9629,9 +9629,12 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                 // Update dynamic policy summary & Target vs Realisasi labels
                 const tPkpPct = poolSummary.targetOpsPercentPKP !== undefined ? poolSummary.targetOpsPercentPKP : 20;
                 const tSglPct = poolSummary.targetOpsPercentSungailiat !== undefined ? poolSummary.targetOpsPercentSungailiat : 20;
+                const mitraRate = poolSummary.defaultMitraRate !== undefined ? poolSummary.defaultMitraRate : 10;
+                const lFixPkp = document.getElementById('kpi-label-fix-pkp'); if (lFixPkp) lFixPkp.textContent = 'Hak ' + mitraRate + '% Mitra:';
+                const lFixSgl = document.getElementById('kpi-label-fix-sgl'); if (lFixSgl) lFixSgl.textContent = 'Hak ' + mitraRate + '% Mitra:';
                 const policySummaryEl = document.getElementById('kpi-ops-policy-summary');
                 if (policySummaryEl) {
-                    policySummaryEl.innerHTML = 'Target operasional amil periode <strong>' + selectedMonth + '</strong>: <strong>PKP ' + tPkpPct + '%</strong> (' + (poolSummary.targetOpsSourcePKP || 'GLOBAL') + ') &amp; <strong>Sungailiat ' + tSglPct + '%</strong> (' + (poolSummary.targetOpsSourceSungailiat || 'GLOBAL') + '), terpisah dari realisasi aktual.';
+                    policySummaryEl.innerHTML = 'Target operasional amil periode <strong>' + selectedMonth + '</strong>: <strong>PKP ' + tPkpPct + '%</strong> (' + (poolSummary.targetOpsSourcePKP || 'GLOBAL') + ') &amp; <strong>Sungailiat ' + tSglPct + '%</strong> (' + (poolSummary.targetOpsSourceSungailiat || 'GLOBAL') + '), dibagi Hak Fix Mitra ' + mitraRate + '% + Pool Pengurus Aktif ' + Math.max(0, tPkpPct - mitraRate) + '% (KPI) — terpisah dari realisasi aktual.';
                 }
                 const labelOpsPkp = document.getElementById('kpi-label-ops-pkp');
                 if (labelOpsPkp) labelOpsPkp.textContent = 'Operasional PKP (Target ' + tPkpPct + '%)';
@@ -9712,7 +9715,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                                     <th class="p-sm">Kontak &amp; Rekening</th>
                                     <th class="p-sm text-center">% Default</th>
                                     <th class="p-sm text-right">Donasi Dihimpun</th>
-                                    <th class="p-sm text-right">Hak Fix (6%)</th>
+                                    <th class="p-sm text-right">Hak Fix (10%)</th>
                                     <th class="p-sm text-right">Insentif Tambahan</th>
                                     <th class="p-sm text-right">Total Insentif Diterima</th>
                                     <th class="p-sm text-right">Sisa Pending</th>
@@ -9774,7 +9777,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                                         <div class="text-[11px] text-on-surface-variant font-semibold">${r.bankName || '-'} ${r.accountNumber || ''}</div>
                                         ${r.accountHolder ? `<div class="text-[10px] text-outline">a.n ${r.accountHolder}</div>` : ''}
                                     </td>
-                                    <td class="p-sm text-center font-bold text-primary">${r.defaultRate || 6}%</td>
+                                    <td class="p-sm text-center font-bold text-primary">${r.defaultRate || 10}%</td>
                                     <td class="p-sm text-right font-bold text-on-surface">${fmt(mKpi.monthTotalAmount || 0)} <div class="text-[10px] text-outline font-normal">(${mKpi.monthDonationCount || 0} donasi)</div></td>
                                     <td class="p-sm text-right font-bold text-emerald-700">${fmt(mKpi.monthEarnedFee || 0)}</td>
                                     <td class="p-sm text-right font-bold text-purple-700">
@@ -10419,7 +10422,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             document.getElementById('ref-name').value = r.name;
             document.getElementById('ref-cabang').value = r.cabang || 'Pangkalpinang';
             document.getElementById('ref-phone').value = r.phone || '';
-            document.getElementById('ref-default-rate').value = r.defaultRate || 6;
+            document.getElementById('ref-default-rate').value = r.defaultRate || 10;
             document.getElementById('ref-bank-name').value = r.bankName || '';
             document.getElementById('ref-account-number').value = r.accountNumber || '';
             document.getElementById('ref-account-holder').value = r.accountHolder || '';
@@ -10929,7 +10932,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
 
             document.getElementById('ref-detail-summary').innerHTML = `
                 <div><span class="text-on-surface-variant font-semibold">Total Donasi Dihimpun:</span> <strong class="block text-sm text-on-surface font-bold">${fmt(ref.totalDonationAmount)}</strong></div>
-                <div><span class="text-on-surface-variant font-semibold">Hak Insentif (6%):</span> <strong class="block text-sm text-emerald-700 font-bold">${fmt(ref.totalFee6Percent)}</strong></div>
+                <div><span class="text-on-surface-variant font-semibold">Hak Insentif (10%):</span> <strong class="block text-sm text-emerald-700 font-bold">${fmt(ref.totalFee6Percent)}</strong></div>
                 <div><span class="text-on-surface-variant font-semibold">Insentif Tambahan:</span> <strong class="block text-sm text-purple-700 font-bold">${fmt(ref.totalAdditionalBonus)}</strong></div>
                 <div><span class="text-on-surface-variant font-semibold">Sisa Insentif Pending:</span> <strong class="block text-sm text-amber-800 font-bold">${fmt(ref.pendingBalance)}</strong></div>
             `;
@@ -10974,7 +10977,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                                 <th class="p-2">Program</th>
                                 <th class="p-2 text-right">Nominal Donasi</th>
                                 <th class="p-2 text-right">% Insentif</th>
-                                <th class="p-2 text-right">Hak Insentif 6%</th>
+                                <th class="p-2 text-right">Hak Insentif 10%</th>
                                 <th class="p-2 text-right">Insentif Tambahan</th>
                                 <th class="p-2 text-right">Total Insentif Transaksi</th>
                             </tr>

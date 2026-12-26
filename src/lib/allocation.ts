@@ -490,6 +490,60 @@ export function computeOperationalKpiMetrics(input: {
     };
 }
 
+/**
+ * Tarif default Hak Fix Mitra Penghimpunan berbasis periode:
+ * - Mulai 2027-01-01 (operasional 20%): 10% Fix Mitra + 10% Pool Pengurus Aktif (KPI)
+ * - Sebelum 2027-01-01 (legacy 2026): 6% Fix Mitra
+ */
+export function getDefaultMitraRate(date?: string | Date | null): number {
+    const iso = toIsoDate(date ?? new Date());
+    return iso >= '2027-01-01' ? 10 : 6;
+}
+
+export interface OperationalPoolSplitInput {
+    totalOpsIdr: number;
+    targetOpsPercent?: number;
+    mitraFixedPercent?: number;
+    mitraFixedFeeIdr?: number;
+    date?: string | Date | null;
+}
+
+export interface OperationalPoolSplitResult {
+    totalOpsIdr: number;
+    targetOpsPercent: number;
+    mitraFixedPercent: number;
+    mitraFixedFeeIdr: number;
+    kpiPoolPercent: number;
+    kpiPoolIdr: number;
+}
+
+/**
+ * Pisahkan alokasi operasional menjadi:
+ * 1. Hak Fix Mitra Penghimpunan (default 10% pada 2027+, 6% pada 2026)
+ * 2. Pool Pengurus Aktif berbasis KPI (sisa operasional; pada 2027 = 20% - 10% = 10%)
+ */
+export function splitOperationalPool(input: OperationalPoolSplitInput): OperationalPoolSplitResult {
+    const totalOpsIdr = Math.max(0, Math.round(Number(input.totalOpsIdr) || 0));
+    const targetOpsPercent = input.targetOpsPercent !== undefined ? Number(input.targetOpsPercent) : 20;
+    const mitraFixedPercent = input.mitraFixedPercent !== undefined
+        ? Number(input.mitraFixedPercent)
+        : getDefaultMitraRate(input.date);
+    const kpiPoolPercent = Math.max(0, Number((targetOpsPercent - mitraFixedPercent).toFixed(2)));
+    const mitraFixedFeeIdr = input.mitraFixedFeeIdr !== undefined
+        ? Math.max(0, Math.round(Number(input.mitraFixedFeeIdr) || 0))
+        : (targetOpsPercent > 0 ? Math.round((totalOpsIdr * mitraFixedPercent) / targetOpsPercent) : 0);
+    const kpiPoolIdr = Math.max(0, totalOpsIdr - mitraFixedFeeIdr);
+
+    return {
+        totalOpsIdr,
+        targetOpsPercent,
+        mitraFixedPercent,
+        mitraFixedFeeIdr,
+        kpiPoolPercent,
+        kpiPoolIdr,
+    };
+}
+
 function toIsoDate(value: string | Date): string {
     if (value instanceof Date) {
         const y = value.getFullYear();

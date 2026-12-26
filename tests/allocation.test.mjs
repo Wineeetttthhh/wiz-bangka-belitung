@@ -10,6 +10,8 @@ const {
     allocateMonthlyInfak,
     resolveEffectiveRule,
     getOperationalTargetPercent,
+    getDefaultMitraRate,
+    splitOperationalPool,
     computeOperationalKpiMetrics,
     normalizeBranchScope
 } = globalThis.wizAllocationEngine;
@@ -190,4 +192,29 @@ test('normalizeBranchScope memetakan alias cabang dengan tepat', () => {
     assert.equal(normalizeBranchScope('Sungailiat'), 'SUNGAILIAT');
     assert.equal(normalizeBranchScope('Semua'), 'GLOBAL');
     assert.equal(normalizeBranchScope(null), 'GLOBAL');
+});
+
+test('getDefaultMitraRate dan splitOperationalPool membagi operasional 20% menjadi 10% mitra + 10% pool KPI mulai 2027', () => {
+    assert.equal(getDefaultMitraRate('2026-12-31'), 6);
+    assert.equal(getDefaultMitraRate('2027-01-01'), 10);
+    assert.equal(getDefaultMitraRate('2028-06-01'), 10);
+
+    const split2027 = splitOperationalPool({
+        totalOpsIdr: 2000000,
+        targetOpsPercent: 20,
+        date: '2027-01-01'
+    });
+    assert.equal(split2027.mitraFixedPercent, 10);
+    assert.equal(split2027.kpiPoolPercent, 10);
+    assert.equal(split2027.mitraFixedFeeIdr, 1000000);
+    assert.equal(split2027.kpiPoolIdr, 1000000);
+
+    const splitWithPartialMitra = splitOperationalPool({
+        totalOpsIdr: 2000000,
+        targetOpsPercent: 20,
+        mitraFixedFeeIdr: 400000,
+        date: '2027-02-01'
+    });
+    assert.equal(splitWithPartialMitra.mitraFixedFeeIdr, 400000);
+    assert.equal(splitWithPartialMitra.kpiPoolIdr, 1600000);
 });

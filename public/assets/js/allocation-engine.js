@@ -246,6 +246,26 @@
         };
     }
 
+    function getDefaultMitraRate(date) {
+        const iso = toIsoDate(date || new Date());
+        return iso >= '2027-01-01' ? 10 : 6;
+    }
+
+    function splitOperationalPool(input) {
+        const inp = input || {};
+        const totalOpsIdr = Math.max(0, Math.round(Number(inp.totalOpsIdr) || 0));
+        const targetOpsPercent = inp.targetOpsPercent !== undefined ? Number(inp.targetOpsPercent) : 20;
+        const mitraFixedPercent = inp.mitraFixedPercent !== undefined
+            ? Number(inp.mitraFixedPercent)
+            : getDefaultMitraRate(inp.date);
+        const kpiPoolPercent = Math.max(0, Number((targetOpsPercent - mitraFixedPercent).toFixed(2)));
+        const mitraFixedFeeIdr = inp.mitraFixedFeeIdr !== undefined
+            ? Math.max(0, Math.round(Number(inp.mitraFixedFeeIdr) || 0))
+            : (targetOpsPercent > 0 ? Math.round((totalOpsIdr * mitraFixedPercent) / targetOpsPercent) : 0);
+        const kpiPoolIdr = Math.max(0, totalOpsIdr - mitraFixedFeeIdr);
+        return { totalOpsIdr, targetOpsPercent, mitraFixedPercent, mitraFixedFeeIdr, kpiPoolPercent, kpiPoolIdr };
+    }
+
     function computeOperationalKpiMetrics(input) {
         const targetPercent = Number(input && input.targetPercent) || 0;
         const actualIncomeIdr = Math.max(0, Math.round(Number(input && input.actualIncomeIdr) || 0));
@@ -530,6 +550,8 @@
         allocateMonthlyInfak,
         resolveEffectiveRule,
         getOperationalTargetPercent,
+        getDefaultMitraRate,
+        splitOperationalPool,
         computeOperationalKpiMetrics,
         loadLocalRules,
         saveLocalRules,
