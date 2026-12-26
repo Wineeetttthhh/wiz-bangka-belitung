@@ -149,7 +149,7 @@ BEGIN
 
     IF v_count > 0 AND v_total <> 100.00 THEN
         RAISE EXCEPTION
-            'Total persentase alokasi untuk rule_id % wajib sama dengan 100.00%% (saat ini: %%)',
+            'Total persentase alokasi untuk rule_id % wajib sama dengan 100.00 persen (saat ini: % persen)',
             v_rule_id, v_total
             USING ERRCODE = 'check_violation';
     END IF;
@@ -240,7 +240,7 @@ BEGIN
     END LOOP;
 
     IF v_total <> 100.00 THEN
-        RAISE EXCEPTION 'Total persentase wajib tepat 100.00%% (saat ini: %%)', v_total
+        RAISE EXCEPTION 'Total persentase wajib tepat 100.00 persen (saat ini: % persen)', v_total
             USING ERRCODE = 'check_violation';
     END IF;
 
