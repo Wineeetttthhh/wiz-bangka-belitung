@@ -693,6 +693,8 @@ const SUPABASE_CONFIG = {
                 amount_from_program: fromProg,
                 amount_from_subsidi: fromSub,
                 description: fullDesc,
+                beneficiaries_count: Math.max(0, Math.round(Number(disb.beneficiaries_count !== undefined ? disb.beneficiaries_count : (disb.beneficiariesCount || 0)) || 0)),
+                beneficiaries_unit: String(disb.beneficiaries_unit || disb.beneficiariesUnit || 'Jiwa').trim() || 'Jiwa',
                 tanggal_penyaluran: disb.tanggal_penyaluran || disb.tanggalPenyaluran || disb.disbursed_at || disb.disbursedAt || new Date().toISOString(),
                 subsidi_details: disb.subsidi_details || disb.subsidiDetails || [],
                 disbursed_at: disb.disbursed_at || disb.disbursedAt || new Date().toISOString(),
@@ -705,7 +707,9 @@ const SUPABASE_CONFIG = {
                 String(res.error).includes('subsidi_details') ||
                 String(res.error).includes('program_id') ||
                 String(res.error).includes('program_name_snapshot') ||
-                String(res.error).includes('fiscal_year')
+                String(res.error).includes('fiscal_year') ||
+                String(res.error).includes('beneficiaries_count') ||
+                String(res.error).includes('beneficiaries_unit')
             )) {
                 if (String(res.error).includes('tanggal_penyaluran')) delete payload.tanggal_penyaluran;
                 if (String(res.error).includes('subsidi_details')) {
@@ -716,6 +720,8 @@ const SUPABASE_CONFIG = {
                 if (String(res.error).includes('program_id')) delete payload.program_id;
                 if (String(res.error).includes('program_name_snapshot')) delete payload.program_name_snapshot;
                 if (String(res.error).includes('fiscal_year')) delete payload.fiscal_year;
+                if (String(res.error).includes('beneficiaries_count')) delete payload.beneficiaries_count;
+                if (String(res.error).includes('beneficiaries_unit')) delete payload.beneficiaries_unit;
                 res = await upsert('disbursements', payload);
             }
             return res;
@@ -760,6 +766,11 @@ const SUPABASE_CONFIG = {
                     targetType: tType,
                     disbursementCategory: disbCat,
                     program: d.program,
+                    programId: d.program_id || null,
+                    programNameSnapshot: d.program_name_snapshot || d.program,
+                    fiscalYear: d.fiscal_year || null,
+                    beneficiariesCount: Math.max(0, Number(d.beneficiaries_count) || 0),
+                    beneficiariesUnit: d.beneficiaries_unit || 'Jiwa',
                     amount: Number(d.amount) || 0,
                     amountFromProgram: fromProg,
                     amountFromSubsidi: fromSub,

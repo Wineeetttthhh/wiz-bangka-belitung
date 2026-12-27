@@ -1227,6 +1227,28 @@
             <!-- KPI Cards Overview -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter" id="finance-kpi-grid"></div>
 
+            <!-- Rekap Penerima Manfaat Bulanan & Tahunan -->
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-emerald-200/70 overflow-hidden">
+                <div class="p-lg border-b border-outline-variant/25 flex flex-col sm:flex-row sm:items-center justify-between gap-sm bg-emerald-50/40">
+                    <div>
+                        <h3 class="font-headline-md text-base font-bold text-primary flex items-center gap-2">
+                            <span class="material-symbols-outlined text-emerald-700">groups</span>
+                            <span>Laporan Penerima Manfaat (Bulanan &amp; Tahunan)</span>
+                        </h3>
+                        <p class="font-caption text-caption text-on-surface-variant">Akumulasi penerima manfaat dari seluruh kegiatan penyaluran WIZ Bangka Belitung.</p>
+                    </div>
+                    <select id="beneficiaries-report-year" onchange="renderBeneficiariesReport()" class="bg-surface border border-emerald-300 rounded-lg px-3 py-1.5 text-xs font-bold text-primary outline-none">
+                        <option value="2026">Tahun 2026</option>
+                        <option value="2027" selected>Tahun 2027</option>
+                        <option value="2028">Tahun 2028</option>
+                        <option value="2029">Tahun 2029</option>
+                    </select>
+                </div>
+                <div id="beneficiaries-report-container" class="p-lg space-y-md">
+                    <p class="text-xs text-on-surface-variant italic">Memuat laporan penerima manfaat...</p>
+                </div>
+            </div>
+
             <!-- 5 Pilar Utama & Program Detail Financial Summary Table -->
             <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/20 overflow-hidden">
                 <div class="p-lg border-b border-outline-variant/30 flex flex-col md:flex-row md:items-center justify-between gap-md">
@@ -2497,6 +2519,34 @@
 
                 <!-- 5. Keterangan / Penggunaan Dana -->
                 <div>
+                <!-- 5b. Jumlah Penerima Manfaat (Laporan Bulanan & Tahunan) -->
+                <div class="p-md bg-emerald-50/60 border border-emerald-200/80 rounded-xl space-y-xs">
+                    <label class="block font-label-md text-label-md text-emerald-950 font-bold flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-emerald-700 text-base">groups</span>
+                        <span>Jumlah Penerima Manfaat *</span>
+                    </label>
+                    <p class="text-[11px] text-emerald-900/80">Catat penerima manfaat saat kegiatan dilaksanakan untuk rekap laporan bulanan &amp; tahunan WIZ Babel.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-sm pt-1">
+                        <div class="sm:col-span-2">
+                            <input type="number" id="disb-beneficiaries-count" min="0" step="1" value="0" required
+                                class="w-full bg-surface border border-emerald-300 rounded-lg px-3.5 py-2 font-mono font-bold text-on-surface focus:border-primary outline-none"
+                                placeholder="Contoh: 50">
+                        </div>
+                        <div>
+                            <select id="disb-beneficiaries-unit"
+                                class="w-full bg-surface border border-emerald-300 rounded-lg px-3 py-2 text-sm font-semibold text-on-surface focus:border-primary outline-none">
+                                <option value="Jiwa" selected>Jiwa</option>
+                                <option value="KK">KK</option>
+                                <option value="Paket">Paket</option>
+                                <option value="Santri/Pelajar">Santri/Pelajar</option>
+                                <option value="Dai">Dai</option>
+                                <option value="Lembaga/Masjid">Lembaga/Masjid</option>
+                                <option value="Unit">Unit</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
                     <label class="block font-label-md text-label-md text-on-surface font-semibold mb-xs">Keterangan / Penggunaan Dana *</label>
                     <textarea id="disb-description" required rows="3"
                         class="w-full bg-surface border border-outline-variant rounded-lg px-4 py-2.5 font-body-md text-on-surface focus:border-primary outline-none"
@@ -3789,10 +3839,10 @@
         </div>
     </div>
 
-    <script src="assets/js/supabase-client.js?v=20260830_202500"></script>
+    <script src="assets/js/supabase-client.js?v=20261227_3"></script>
     <script src="assets/js/allocation-engine.js?v=20261226_1"></script>
-    <script src="assets/js/program-allocations-engine.js?v=20261227_2"></script>
-    <script src="assets/js/admin-store.js?v=20260830_202500"></script>
+    <script src="assets/js/program-allocations-engine.js?v=20261227_3"></script>
+    <script src="assets/js/admin-store.js?v=20261227_3"></script>
 
     <script>
         const SPECIFIC_PROGRAMS_MAP = {
@@ -6939,7 +6989,10 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                         <div class="font-semibold text-on-surface text-xs">${d.program || 'Infak Umum (Alih Fungsi Dana)'}</div>
                         <div class="mt-1">${sourceBadge}</div>
                     </td>
-                    <td class="p-md font-bold text-tertiary-container whitespace-nowrap">${fmt(d.amount)}</td>
+                    <td class="p-md font-bold text-tertiary-container whitespace-nowrap">
+                        <div>${fmt(d.amount)}</div>
+                        ${Number(d.beneficiariesCount || d.beneficiaries_count || 0) > 0 ? `<div class="mt-1"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"><span class="material-symbols-outlined text-[11px]">groups</span> ${Number(d.beneficiariesCount || d.beneficiaries_count).toLocaleString('id-ID')} ${escapeHtml(d.beneficiariesUnit || d.beneficiaries_unit || 'Jiwa')}</span></div>` : ''}
+                    </td>
                     <td class="p-md text-on-surface-variant text-xs">
                         <div>${cleanDesc}</div>
                         ${subTarget ? `<div class="mt-1"><span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200"><span class="material-symbols-outlined text-[11px]">arrow_right_alt</span> Subsidi untuk: ${subTarget}</span></div>` : ''}
@@ -7524,6 +7577,8 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                         document.getElementById('disb-subsidi-rows').innerHTML = '';
                     }
                     
+                    if (document.getElementById('disb-beneficiaries-count')) document.getElementById('disb-beneficiaries-count').value = '0';
+                    if (document.getElementById('disb-beneficiaries-unit')) document.getElementById('disb-beneficiaries-unit').value = 'Jiwa';
                     const disbDateEl = document.getElementById('disb-date');
                     if (disbDateEl) {
                         const now = new Date();
@@ -7641,10 +7696,12 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                     targetType: 'specific',
                     pillar: pillar,
                     kategori_pilar: kategoriPilar,
-                    program: progTitle,
+                    program: progTitle.replace(/\s+IU$/i, '').trim(),
                     programId: document.getElementById('disb-program-id')?.value || null,
                     programNameSnapshot: document.getElementById('disb-program-name-snapshot')?.value || progTitle,
                     fiscalYear: Number(document.getElementById('disb-program-fiscal-year')?.value) || (disbDateVal ? Number(disbDateVal.slice(0, 4)) : new Date().getFullYear()),
+                    beneficiariesCount: Math.max(0, Math.round(Number(document.getElementById('disb-beneficiaries-count')?.value) || 0)),
+                    beneficiariesUnit: document.getElementById('disb-beneficiaries-unit')?.value || 'Jiwa',
                     amount: calc.mainAmount,
                     amountFromProgram: calc.mainAmount,
                     amountFromSubsidi: 0,
@@ -7755,6 +7812,12 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             document.getElementById('disb-amount').value = item.amount;
             handleDisbAmountInput(item.amount);
 
+            if (document.getElementById('disb-beneficiaries-count')) {
+                document.getElementById('disb-beneficiaries-count').value = Number(item.beneficiariesCount !== undefined ? item.beneficiariesCount : (item.beneficiaries_count || 0));
+            }
+            if (document.getElementById('disb-beneficiaries-unit')) {
+                document.getElementById('disb-beneficiaries-unit').value = item.beneficiariesUnit || item.beneficiaries_unit || 'Jiwa';
+            }
             document.getElementById('disb-description').value = item.description;
             
             const disbDateEl = document.getElementById('disb-date');
@@ -11160,6 +11223,45 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             return 'Semua';
         }
 
+        function renderBeneficiariesReport() {
+            const box = document.getElementById('beneficiaries-report-container');
+            if (!box || !window.wizStore || !wizStore.disbursements || !wizStore.disbursements.getBeneficiariesReport) return;
+
+            const year = Number(document.getElementById('beneficiaries-report-year')?.value || Math.max(new Date().getFullYear(), 2027));
+            const wilayah = typeof getFinanceEffectiveWilayah === 'function' ? getFinanceEffectiveWilayah() : 'Semua';
+            const rep = wizStore.disbursements.getBeneficiariesReport(wilayah, year);
+            const fmt = fmtCompact;
+
+            const unitBadges = Object.entries(rep.byUnit || {}).map(([u, cnt]) =>
+                '<span class="px-2.5 py-1 rounded-full bg-white border border-emerald-200 text-emerald-900 text-xs font-bold">' + Number(cnt).toLocaleString('id-ID') + ' ' + escapeHtml(u) + '</span>'
+            ).join(' ');
+
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const monthCards = rep.byMonth.map((m, idx) => {
+                const hasVal = m.beneficiaries > 0;
+                return '<div class="p-2.5 rounded-xl border ' + (hasVal ? 'bg-emerald-50/70 border-emerald-300' : 'bg-surface border-outline-variant/20') + ' text-center">' +
+                    '<div class="text-[10px] font-bold text-on-surface-variant uppercase">' + (monthNames[idx] || m.month) + '</div>' +
+                    '<div class="text-sm font-black ' + (hasVal ? 'text-emerald-800' : 'text-slate-400') + '">' + m.beneficiaries.toLocaleString('id-ID') + '</div>' +
+                    '<div class="text-[9px] text-on-surface-variant">' + m.activities + ' giat</div>' +
+                '</div>';
+            }).join('');
+
+            const progRows = rep.byProgram.length === 0
+                ? '<p class="text-xs text-on-surface-variant italic">Belum ada catatan penerima manfaat untuk tahun ' + year + (wilayah !== 'Semua' ? ' (' + wilayah + ')' : '') + '.</p>'
+                : '<table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-outline-variant/30 bg-surface-container-low text-on-surface-variant"><th class="p-2">Program</th><th class="p-2 text-center">Kegiatan</th><th class="p-2 text-right">Penerima Manfaat</th><th class="p-2 text-right">Dana Disalurkan</th></tr></thead><tbody class="divide-y divide-outline-variant/20">' +
+                  rep.byProgram.map(p => '<tr><td class="p-2 font-semibold">' + escapeHtml(p.program) + '</td><td class="p-2 text-center">' + p.activities + 'x</td><td class="p-2 text-right font-bold text-emerald-800">' + p.beneficiaries.toLocaleString('id-ID') + ' ' + escapeHtml(p.unit) + '</td><td class="p-2 text-right font-mono">' + fmt(p.amount) + '</td></tr>').join('') +
+                  '</tbody></table>';
+
+            box.innerHTML =
+                '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-sm p-md rounded-xl bg-emerald-50 border border-emerald-200">' +
+                    '<div><div class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Total Penerima Manfaat Tahun ' + year + ' (' + (wilayah === 'Semua' ? 'Konsolidasi' : wilayah) + ')</div>' +
+                    '<div class="text-2xl font-black text-emerald-950">' + rep.totalBeneficiaries.toLocaleString('id-ID') + ' <span class="text-sm font-semibold text-emerald-800">dari ' + rep.totalActivities + ' kegiatan</span></div></div>' +
+                    '<div class="flex flex-wrap gap-1.5">' + (unitBadges || '<span class="text-xs text-emerald-700/70 italic">Belum ada satuan tercatat</span>') + '</div>' +
+                '</div>' +
+                '<div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2">' + monthCards + '</div>' +
+                '<div class="overflow-x-auto">' + progRows + '</div>';
+        }
+
         function renderFinanceSection() {
             if (!window.wizStore || !wizStore.finance) return;
 
@@ -11176,6 +11278,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
 
             // Render Finance KPI Grid for specific region
             renderKPI('finance-kpi-grid', filterWilayah);
+            if (typeof renderBeneficiariesReport === 'function') renderBeneficiariesReport();
 
             const container = document.getElementById('finance-breakdown-container');
             if (!container) return;

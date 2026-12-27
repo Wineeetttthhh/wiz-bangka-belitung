@@ -54,6 +54,10 @@
         return `Gagal ${actionLabel} di Supabase: ${raw}`;
     }
 
+    function stripIuSuffix(name) {
+        return String(name == null ? '' : name).trim().replace(/\s+IU$/i, '').trim();
+    }
+
     function normalizeProgramBranchCode(wilayah) {
         const raw = String(wilayah || '').trim().toLowerCase();
         if (raw.includes('sungailiat') || raw === 'sgl') return 'SUNGAILIAT';
@@ -103,7 +107,11 @@
 
         const filterActive = (rows) => (rows || []).filter(
             r => r && r.parent_key === parentKey && r.is_active !== false && r.status === 'ACTIVE'
-        ).sort((a, b) => {
+        ).map(r => ({
+            ...r,
+            program_name: stripIuSuffix(r.program_name),
+            raw_program_name: r.program_name
+        })).sort((a, b) => {
             const od = (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
             return od !== 0 ? od : String(a.program_name || '').localeCompare(String(b.program_name || ''));
         });
@@ -343,6 +351,7 @@
     root.wizProgramAllocations = {
         PARENT_PROGRAMS,
         PARENT_META_MAP,
+        stripIuSuffix,
         normalizeProgramBranchCode,
         mapPillarAliasToParentKey,
         extractFiscalYearFromDate,

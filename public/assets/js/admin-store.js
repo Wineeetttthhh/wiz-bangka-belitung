@@ -2708,6 +2708,11 @@
                             subsidiDetails: Array.isArray(d.subsidi_details) ? d.subsidi_details : (Array.isArray(d.subsidiDetails) ? d.subsidiDetails : []),
                             subsidi_details: Array.isArray(d.subsidi_details) ? d.subsidi_details : (Array.isArray(d.subsidiDetails) ? d.subsidiDetails : []),
                             description: cleanDesc,
+                            programId: d.program_id || d.programId || null,
+                            programNameSnapshot: d.program_name_snapshot || d.programNameSnapshot || d.program,
+                            fiscalYear: d.fiscal_year || d.fiscalYear || null,
+                            beneficiariesCount: Math.max(0, Number(d.beneficiaries_count !== undefined ? d.beneficiaries_count : (d.beneficiariesCount || 0)) || 0),
+                            beneficiariesUnit: String(d.beneficiaries_unit || d.beneficiariesUnit || 'Jiwa').trim() || 'Jiwa',
                             tanggalPenyaluran: d.tanggal_penyaluran || d.tanggalPenyaluran || d.disbursed_at || d.disbursedAt || new Date().toISOString(),
                             tanggal_penyaluran: d.tanggal_penyaluran || d.tanggalPenyaluran || d.disbursed_at || d.disbursedAt || new Date().toISOString(),
                             disbursedAt: d.disbursed_at || d.disbursedAt || new Date().toISOString(),
@@ -5002,6 +5007,13 @@
                 subsidiDetails: Array.isArray(data.subsidiDetails) ? data.subsidiDetails : (Array.isArray(data.subsidi_details) ? data.subsidi_details : []),
                 subsidi_details: Array.isArray(data.subsidi_details) ? data.subsidi_details : (Array.isArray(data.subsidiDetails) ? data.subsidiDetails : []),
                 description: data.description || '',
+                programId: data.programId || data.program_id || null,
+                programNameSnapshot: data.programNameSnapshot || data.program_name_snapshot || data.program || null,
+                fiscalYear: data.fiscalYear || data.fiscal_year || null,
+                beneficiariesCount: Math.max(0, Math.round(Number(data.beneficiariesCount !== undefined ? data.beneficiariesCount : (data.beneficiaries_count || 0)) || 0)),
+                beneficiaries_count: Math.max(0, Math.round(Number(data.beneficiariesCount !== undefined ? data.beneficiariesCount : (data.beneficiaries_count || 0)) || 0)),
+                beneficiariesUnit: String(data.beneficiariesUnit || data.beneficiaries_unit || 'Jiwa').trim() || 'Jiwa',
+                beneficiaries_unit: String(data.beneficiariesUnit || data.beneficiaries_unit || 'Jiwa').trim() || 'Jiwa',
                 tanggalPenyaluran: data.tanggalPenyaluran || data.tanggal_penyaluran || data.disbursedAt || new Date().toISOString(),
                 tanggal_penyaluran: data.tanggal_penyaluran || data.tanggalPenyaluran || data.disbursedAt || new Date().toISOString(),
                 disbursedAt: data.disbursedAt || data.tanggalPenyaluran || new Date().toISOString(),
@@ -5093,6 +5105,65 @@
 
             window.dispatchEvent(new CustomEvent('wiz-sync-complete'));
             return list[idx];
+        },
+
+        getBeneficiariesReport(wilayah, fiscalYear) {
+            const targetYear = Number(fiscalYear) || Math.max(new Date().getFullYear(), 2027);
+            const targetWil = (wilayah && wilayah !== 'Semua') ? wilayah : null;
+            const list = this.getAll().filter(d => {
+                if (!d) return false;
+                if (targetWil && (d.wilayah || 'Pangkalpinang') !== targetWil) return false;
+                const rawDate = String(d.tanggalPenyaluran || d.tanggal_penyaluran || d.disbursedAt || d.createdAt || '');
+                const yr = Number(d.fiscalYear || d.fiscal_year) || (rawDate.match(/^(\d{4})/) ? Number(rawDate.slice(0, 4)) : 0);
+                return yr === targetYear;
+            });
+
+            let totalBeneficiaries = 0;
+            let totalActivities = 0;
+            const byMonth = {};
+            const byUnit = {};
+            const byProgram = {};
+
+            for (let m = 1; m <= 12; m++) {
+                const key = `${targetYear}-${String(m).padStart(2, '0')}`;
+                byMonth[key] = { month: key, activities: 0, beneficiaries: 0, amount: 0 };
+            }
+
+            list.forEach(d => {
+                const count = Math.max(0, Math.round(Number(d.beneficiariesCount !== undefined ? d.beneficiariesCount : (d.beneficiaries_count || 0)) || 0));
+                if (count <= 0) return;
+                const unit = String(d.beneficiariesUnit || d.beneficiaries_unit || 'Jiwa').trim() || 'Jiwa';
+                const amt = Number(d.amount) || 0;
+                const prog = String(d.programNameSnapshot || d.program || '-').replace(/\s+IU$/i, '').trim();
+                const rawDate = String(d.tanggalPenyaluran || d.tanggal_penyaluran || d.disbursedAt || d.createdAt || '');
+                const ym = rawDate.length >= 7 ? rawDate.slice(0, 7) : `${targetYear}-01`;
+
+                totalBeneficiaries += count;
+                totalActivities += 1;
+
+                if (!byMonth[ym]) byMonth[ym] = { month: ym, activities: 0, beneficiaries: 0, amount: 0 };
+                byMonth[ym].activities += 1;
+                byMonth[ym].beneficiaries += count;
+                byMonth[ym].amount += amt;
+
+                byUnit[unit] = (byUnit[unit] || 0) + count;
+
+                const pKey = `${prog}||${unit}`;
+                if (!byProgram[pKey]) byProgram[pKey] = { program: prog, unit, activities: 0, beneficiaries: 0, amount: 0 };
+                byProgram[pKey].activities += 1;
+                byProgram[pKey].beneficiaries += count;
+                byProgram[pKey].amount += amt;
+            });
+
+            return {
+                fiscalYear: targetYear,
+                wilayah: targetWil || 'Semua',
+                totalBeneficiaries,
+                totalActivities,
+                byMonth: Object.values(byMonth),
+                byUnit,
+                byProgram: Object.values(byProgram).sort((a, b) => b.beneficiaries - a.beneficiaries)
+            };
         },
 
         async delete(id) {

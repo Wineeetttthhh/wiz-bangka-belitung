@@ -5,6 +5,7 @@ import '../public/assets/js/program-allocations-engine.js';
 
 const {
     PARENT_PROGRAMS,
+    stripIuSuffix,
     normalizeProgramBranchCode,
     mapPillarAliasToParentKey,
     extractFiscalYearFromDate,
@@ -113,4 +114,7 @@ test('mapPillarAliasToParentKey & normalizeProgramBranchCode memetakan seluruh a
     assert.equal(normalizeProgramBranchCode('Sungailiat'), 'SUNGAILIAT');
     assert.equal(extractFiscalYearFromDate('2026-12-19'), 2026);
     assert.equal(extractFiscalYearFromDate('2027-01-05T10:00:00Z'), 2027);
+    assert.equal(stripIuSuffix('Santunan Yatim IU'), 'Santunan Yatim');
+    assert.equal(stripIuSuffix('Pembangunan Markaz iu'), 'Pembangunan Markaz');
+    assert.equal(stripIuSuffix('Beasiswa'), 'Beasiswa');
 });

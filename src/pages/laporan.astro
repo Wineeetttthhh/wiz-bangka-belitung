@@ -261,11 +261,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                                         ` : '')}
                                     </div>
                                     <p class="text-xs text-slate-600 font-normal leading-relaxed">${cleanDesc}</p>
-                                    <div class="flex items-center gap-2 text-[11px] text-slate-500 font-medium">
+                                    <div class="flex items-center gap-2 text-[11px] text-slate-500 font-medium flex-wrap">
                                         <span class="inline-flex items-center gap-1">
                                             <span class="material-symbols-outlined text-[12px]">calendar_today</span>
                                             <span>${dateStr}</span>
                                         </span>
+                                        ${Number(d.beneficiariesCount || d.beneficiaries_count || 0) > 0 ? `
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">
+                                            <span class="material-symbols-outlined text-[11px]">groups</span>
+                                            <span>${Number(d.beneficiariesCount || d.beneficiaries_count).toLocaleString('id-ID')} ${d.beneficiariesUnit || d.beneficiaries_unit || 'Jiwa'}</span>
+                                        </span>` : ''}
                                     </div>
                                 </div>
                             </div>

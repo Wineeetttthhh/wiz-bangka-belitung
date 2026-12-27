@@ -57,34 +57,34 @@ export const PARENT_PROGRAMS: readonly ParentProgramMeta[] = [
 ] as const;
 
 export const SEED_2027_SUB_PROGRAMS: ReadonlyArray<Omit<ProgramAllocationRecord, 'id' | 'fiscal_year' | 'branch_code' | 'is_active'>> = [
-    // DAKWAH (16 item = 100%, tanpa Kajian Bulanan Pengurus IU)
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Pembangunan Markaz IU', percentage: 10, status: 'ACTIVE', sort_order: 1 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Pengadaan dan perbaikan kendaraan IU', percentage: 5, status: 'ACTIVE', sort_order: 2 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Pengadaan celengan Besar IU', percentage: 5, status: 'ACTIVE', sort_order: 3 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: "Dai Qur'an IU", percentage: 10, status: 'ACTIVE', sort_order: 4 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Sedekah Beras Dai IU', percentage: 10, status: 'ACTIVE', sort_order: 5 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: "Tebar Qur'an Nusantara IU", percentage: 5, status: 'ACTIVE', sort_order: 6 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Keberangkatan dan Kepulangan Dai IU', percentage: 5, status: 'ACTIVE', sort_order: 7 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Kantor DPW WI Babel dan WIZ IU', percentage: 10, status: 'ACTIVE', sort_order: 8 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Mukerwil/Mukernas/Muktamar IU', percentage: 5, status: 'ACTIVE', sort_order: 9 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Diklat Kepemimpinan IU', percentage: 5, status: 'ACTIVE', sort_order: 10 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Tabligh Akbar Dzulhijjah IU', percentage: 5, status: 'ACTIVE', sort_order: 11 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Tabligh Akbar Penataran Seputar Ramadan IU', percentage: 5, status: 'ACTIVE', sort_order: 12 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: "Qur'an Weekend IU", percentage: 5, status: 'ACTIVE', sort_order: 13 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Pelatihan Guru Dirosa IU', percentage: 5, status: 'ACTIVE', sort_order: 14 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Pelatihan Imam dan Khatib IU', percentage: 5, status: 'ACTIVE', sort_order: 15 },
-    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Pelatihan Volunteer Media Dakwah IU', percentage: 5, status: 'ACTIVE', sort_order: 16 },
+    // DAKWAH (16 item = 100%, tanpa Kajian Bulanan Pengurus & tanpa kode IU)
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Pembangunan Markaz', percentage: 10, status: 'ACTIVE', sort_order: 1 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Pengadaan dan perbaikan kendaraan', percentage: 5, status: 'ACTIVE', sort_order: 2 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Pengadaan celengan Besar', percentage: 5, status: 'ACTIVE', sort_order: 3 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: "Dai Qur'an", percentage: 10, status: 'ACTIVE', sort_order: 4 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Sedekah Beras Dai', percentage: 10, status: 'ACTIVE', sort_order: 5 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: "Tebar Qur'an Nusantara", percentage: 5, status: 'ACTIVE', sort_order: 6 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Keberangkatan dan Kepulangan Dai', percentage: 5, status: 'ACTIVE', sort_order: 7 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Kantor DPW WI Babel dan WIZ', percentage: 10, status: 'ACTIVE', sort_order: 8 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Mukerwil/Mukernas/Muktamar', percentage: 5, status: 'ACTIVE', sort_order: 9 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Diklat Kepemimpinan', percentage: 5, status: 'ACTIVE', sort_order: 10 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Tabligh Akbar Dzulhijjah', percentage: 5, status: 'ACTIVE', sort_order: 11 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Tabligh Akbar Penataran Seputar Ramadan', percentage: 5, status: 'ACTIVE', sort_order: 12 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: "Qur'an Weekend", percentage: 5, status: 'ACTIVE', sort_order: 13 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Pelatihan Guru Dirosa', percentage: 5, status: 'ACTIVE', sort_order: 14 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Pelatihan Imam dan Khatib', percentage: 5, status: 'ACTIVE', sort_order: 15 },
+    { parent_key: 'DAKWAH', parent_label: 'Dakwah & Pembinaan', program_name: 'Pelatihan Volunteer Media Dakwah', percentage: 5, status: 'ACTIVE', sort_order: 16 },
     // PENDIDIKAN (100%)
-    { parent_key: 'PENDIDIKAN', parent_label: 'Pendidikan', program_name: 'Beasiswa IU', percentage: 100, status: 'ACTIVE', sort_order: 1 },
+    { parent_key: 'PENDIDIKAN', parent_label: 'Pendidikan', program_name: 'Beasiswa', percentage: 100, status: 'ACTIVE', sort_order: 1 },
     // SOSIAL (100%)
-    { parent_key: 'SOSIAL', parent_label: 'Sosial & Kemanusiaan', program_name: 'Buka Puasa Sunnah Senin Kamis IU', percentage: 20, status: 'ACTIVE', sort_order: 1 },
-    { parent_key: 'SOSIAL', parent_label: 'Sosial & Kemanusiaan', program_name: 'Sedekah Beras Dhuafa IU', percentage: 20, status: 'ACTIVE', sort_order: 2 },
-    { parent_key: 'SOSIAL', parent_label: 'Sosial & Kemanusiaan', program_name: 'Santunan Yatim IU', percentage: 40, status: 'ACTIVE', sort_order: 3 },
-    { parent_key: 'SOSIAL', parent_label: 'Sosial & Kemanusiaan', program_name: 'Tebar Iftar Nusantara IU', percentage: 20, status: 'ACTIVE', sort_order: 4 },
+    { parent_key: 'SOSIAL', parent_label: 'Sosial & Kemanusiaan', program_name: 'Buka Puasa Sunnah Senin Kamis', percentage: 20, status: 'ACTIVE', sort_order: 1 },
+    { parent_key: 'SOSIAL', parent_label: 'Sosial & Kemanusiaan', program_name: 'Sedekah Beras Dhuafa', percentage: 20, status: 'ACTIVE', sort_order: 2 },
+    { parent_key: 'SOSIAL', parent_label: 'Sosial & Kemanusiaan', program_name: 'Santunan Yatim', percentage: 40, status: 'ACTIVE', sort_order: 3 },
+    { parent_key: 'SOSIAL', parent_label: 'Sosial & Kemanusiaan', program_name: 'Tebar Iftar Nusantara', percentage: 20, status: 'ACTIVE', sort_order: 4 },
     // EKONOMI (100%)
-    { parent_key: 'EKONOMI', parent_label: 'Ekonomi & Pemberdayaan', program_name: 'Bina Usaha Mikro IU', percentage: 100, status: 'ACTIVE', sort_order: 1 },
+    { parent_key: 'EKONOMI', parent_label: 'Ekonomi & Pemberdayaan', program_name: 'Bina Usaha Mikro', percentage: 100, status: 'ACTIVE', sort_order: 1 },
     // KESEHATAN (100%)
-    { parent_key: 'KESEHATAN', parent_label: 'Kesehatan', program_name: 'Bantuan Kesehatan Masyarakat Dhuafa IU', percentage: 100, status: 'ACTIVE', sort_order: 1 },
+    { parent_key: 'KESEHATAN', parent_label: 'Kesehatan', program_name: 'Bantuan Kesehatan Masyarakat Dhuafa', percentage: 100, status: 'ACTIVE', sort_order: 1 },
     // OPERASIONAL (100%)
     { parent_key: 'OPERASIONAL', parent_label: 'Operasional', program_name: 'Operasional', percentage: 100, status: 'ACTIVE', sort_order: 1 },
     // SAVING (100%)
