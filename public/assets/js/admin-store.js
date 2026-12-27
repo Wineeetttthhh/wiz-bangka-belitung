@@ -1525,7 +1525,16 @@
                 activityLog.add('settings', `Aturan alokasi dana wilayah '${wilayah}' diperbarui oleh Admin`, sessionStorage.getItem('wiz_admin_user') || 'Admin');
             }
 
-            if (window.wizFirebase && window.wizFirebase.isConfigured()) {
+            if (window.wizSupabase && window.wizSupabase.isConfigured()) {
+                const sbRes = await window.wizSupabase.upsert('allocation_rules_legacy', {
+                    wilayah,
+                    data,
+                    updated_at: new Date().toISOString()
+                }, 'wilayah');
+                if (sbRes && sbRes.error) {
+                    throw new Error('Gagal menyimpan sub-alokasi ke Supabase (allocation_rules_legacy): ' + sbRes.error);
+                }
+            } else if (window.wizFirebase && window.wizFirebase.isConfigured()) {
                 await window.wizFirebase.upsert('allocation_rules', { key: wilayah, wilayah, data, updatedAt: new Date().toISOString() });
             }
             return all;
@@ -1796,12 +1805,14 @@
             // 4. Cloud sync (Supabase & Firebase)
             try {
                 if (window.wizSupabase && window.wizSupabase.isConfigured()) {
-                    await window.wizSupabase.upsert('site_settings', {
-                        id: 'custom_specific_programs',
+                    const csRes = await window.wizSupabase.upsert('site_settings', {
                         key: 'custom_specific_programs',
                         value: customMap,
                         updated_at: new Date().toISOString()
-                    });
+                    }, 'key');
+                    if (csRes && csRes.error) {
+                        throw new Error('Gagal menyimpan custom_specific_programs ke Supabase: ' + csRes.error);
+                    }
                 }
                 if (window.wizFirebase && window.wizFirebase.isConfigured()) {
                     await window.wizFirebase.upsert('site_settings', {
@@ -1853,12 +1864,14 @@
             // 3. Cloud sync
             try {
                 if (window.wizSupabase && window.wizSupabase.isConfigured()) {
-                    await window.wizSupabase.upsert('site_settings', {
-                        id: 'custom_specific_programs',
+                    const csRes = await window.wizSupabase.upsert('site_settings', {
                         key: 'custom_specific_programs',
                         value: customMap,
                         updated_at: new Date().toISOString()
-                    });
+                    }, 'key');
+                    if (csRes && csRes.error) {
+                        throw new Error('Gagal menyimpan custom_specific_programs ke Supabase: ' + csRes.error);
+                    }
                 }
                 if (window.wizFirebase && window.wizFirebase.isConfigured()) {
                     await window.wizFirebase.upsert('site_settings', {
@@ -2904,6 +2917,25 @@
             // Authoritative specific_prog_imgs:
             const mergedProgImgs = Object.assign({}, DEFAULT_SPECIFIC_PROGRAM_IMAGES, (masterData && masterData.specific_prog_imgs) || {}, cloudSpecificProgImgsDirect || {});
             localStorage.setItem('wiz_specific_prog_imgs', JSON.stringify(mergedProgImgs));
+
+            // Pull authoritative legacy sub-allocations from Supabase (do NOT overwrite with hardcoded defaults)
+            if (isAdminPortal && window.wizSupabase && window.wizSupabase.isConfigured()) {
+                try {
+                    const legRes = await window.wizSupabase.select('allocation_rules_legacy', { select: 'wilayah,data,updated_at' });
+                    if (legRes && !legRes.error && Array.isArray(legRes.data) && legRes.data.length > 0) {
+                        const cloudRules = {};
+                        legRes.data.forEach(row => {
+                            if (row && row.wilayah && row.data) cloudRules[row.wilayah] = row.data;
+                        });
+                        if (Object.keys(cloudRules).length > 0) {
+                            setStore(STORAGE_KEYS.ALLOCATION_RULES, cloudRules);
+                            if (typeof allocationRulesManager !== 'undefined' && allocationRulesManager.invalidateCache) {
+                                allocationRulesManager.invalidateCache();
+                            }
+                        }
+                    }
+                } catch(e) {}
+            }
 
             if (masterData && masterData.custom_specific_programs && typeof masterData.custom_specific_programs === 'object' && Object.keys(masterData.custom_specific_programs).length > 0) {
                 const mergedMap = masterData.custom_specific_programs;

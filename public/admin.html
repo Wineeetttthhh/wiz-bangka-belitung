@@ -1018,6 +1018,60 @@
                 </div>
             </div>
 
+            <!-- ═══════════════════════════════════════════════════ -->
+            <!-- PANEL: MANAJEMEN PROGRAM UTAMA & SUB-PROGRAM        -->
+            <!-- Multi-Tahun & Multi-Wilayah (PKP & SUNGAILIAT)      -->
+            <!-- ═══════════════════════════════════════════════════ -->
+            <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm p-lg space-y-lg" id="program-hierarchy-panel">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-md border-b border-outline-variant/20 pb-md">
+                    <div>
+                        <h3 class="font-headline-md text-base font-bold text-primary flex items-center gap-2">
+                            <span class="material-symbols-outlined text-primary">account_tree</span>
+                            <span>Manajemen Program Utama &amp; Sub-Program (Supabase SSOT)</span>
+                        </h3>
+                        <p class="text-xs text-on-surface-variant mt-0.5">Kelola sub-program per <strong>Tahun Anggaran</strong> &amp; <strong>Wilayah</strong> (PKP / SUNGAILIAT). Setiap simpan menunggu konfirmasi Supabase dan otomatis melakukan <em>refetch</em>. Data 2026 tersimpan aman sebagai arsip.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <select id="ph-fiscal-year" onchange="loadProgramHierarchy(true)" class="bg-surface border border-outline-variant rounded-xl px-3 py-2 text-xs font-bold text-on-surface focus:border-primary outline-none">
+                            <option value="2026">Tahun 2026 (Arsip)</option>
+                            <option value="2027" selected>Tahun 2027 (Aktif)</option>
+                            <option value="2028">Tahun 2028</option>
+                            <option value="2029">Tahun 2029</option>
+                        </select>
+                        <div class="inline-flex p-1 bg-surface-container-high rounded-xl border border-outline-variant/30 text-xs font-bold">
+                            <button type="button" id="ph-branch-pkp" onclick="switchProgramBranch('PKP')" class="px-3 py-1.5 rounded-lg bg-primary text-on-primary shadow-xs cursor-pointer">PKP</button>
+                            <button type="button" id="ph-branch-sungailiat" onclick="switchProgramBranch('SUNGAILIAT')" class="px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface cursor-pointer">SUNGAILIAT</button>
+                        </div>
+                        <button type="button" onclick="loadProgramHierarchy(true)" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-outline-variant bg-surface hover:bg-surface-container-low text-xs font-bold cursor-pointer">
+                            <span class="material-symbols-outlined text-sm">refresh</span>
+                            <span>Refetch DB</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Explicit Error / Success Banner (NO silent swallow!) -->
+                <div id="ph-status-banner" class="hidden p-3 rounded-xl border text-xs font-semibold"></div>
+                <div id="ph-archive-notice" class="hidden p-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-900 text-xs font-semibold">
+                    Mode Arsip 2026 — Data historis tahun 2026 dilindungi dan tidak diubah oleh seed 2027.
+                </div>
+
+                <!-- Groups Container (7 Program Utama) -->
+                <div id="ph-groups-container" class="space-y-md">
+                    <p class="text-xs text-on-surface-variant italic">Klik Refresh atau buka tab ini untuk memuat data dari Supabase...</p>
+                </div>
+
+                <!-- Audit Log Program -->
+                <div class="pt-md border-t border-outline-variant/20 space-y-sm">
+                    <h4 class="text-sm font-bold text-on-surface flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-base text-primary">history</span>
+                        <span>Audit Trail Program (program_audit_logs)</span>
+                    </h4>
+                    <div id="ph-audit-container" class="overflow-x-auto">
+                        <p class="text-xs text-on-surface-variant italic">Belum ada log untuk ditampilkan.</p>
+                    </div>
+                </div>
+            </div>
+
             <!-- Section Legacy: Sub-Alokasi Program Spesifik -->
             <div class="space-y-md">
                 <div>
@@ -3729,6 +3783,7 @@
 
     <script src="assets/js/supabase-client.js?v=20260830_202500"></script>
     <script src="assets/js/allocation-engine.js?v=20261226_1"></script>
+    <script src="assets/js/program-allocations-engine.js?v=20261227_1"></script>
     <script src="assets/js/admin-store.js?v=20260830_202500"></script>
 
     <script>
@@ -4654,7 +4709,7 @@
                 renderAllocationRulesSection();
             } catch(err) {
                 console.error('[handleAllocSave Error]:', err);
-                alert('Terjadi kesalahan saat menyimpan aturan alokasi.');
+                alert('GAGAL menyimpan aturan alokasi ke database:\n' + (err && err.message ? err.message : err));
             } finally {
                 if (submitBtn) {
                     submitBtn.disabled = false;
@@ -4962,7 +5017,256 @@
                 '</tbody></table>';
         }
 
+        // ─── Multi-Year & Multi-Branch Program Hierarchy Controller ────
+        let _phCurrentBranch = 'PKP';
+        let _phLoadedOnce = false;
+        let _phCurrentRows = [];
+
+        function showPhBanner(type, message) {
+            const el = document.getElementById('ph-status-banner');
+            if (!el) return;
+            const styles = {
+                error: 'p-3 rounded-xl border border-red-300 bg-red-50 text-red-900 text-xs font-semibold whitespace-pre-line',
+                success: 'p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-semibold',
+                warning: 'p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold',
+                info: 'p-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-900 text-xs font-semibold'
+            };
+            el.className = styles[type] || styles.info;
+            el.textContent = message;
+            el.classList.remove('hidden');
+        }
+
+        function switchProgramBranch(branchCode) {
+            _phCurrentBranch = branchCode === 'SUNGAILIAT' ? 'SUNGAILIAT' : 'PKP';
+            const btnPkp = document.getElementById('ph-branch-pkp');
+            const btnSgl = document.getElementById('ph-branch-sungailiat');
+            if (btnPkp && btnSgl) {
+                if (_phCurrentBranch === 'PKP') {
+                    btnPkp.className = 'px-3 py-1.5 rounded-lg bg-primary text-on-primary shadow-xs cursor-pointer';
+                    btnSgl.className = 'px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface cursor-pointer';
+                } else {
+                    btnSgl.className = 'px-3 py-1.5 rounded-lg bg-primary text-on-primary shadow-xs cursor-pointer';
+                    btnPkp.className = 'px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface cursor-pointer';
+                }
+            }
+            loadProgramHierarchy(true);
+        }
+
+        function escHtmlPh(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        async function loadProgramHierarchy(force) {
+            const container = document.getElementById('ph-groups-container');
+            const yrEl = document.getElementById('ph-fiscal-year');
+            const archNotice = document.getElementById('ph-archive-notice');
+            if (!container || !window.wizProgramAllocations) return;
+
+            const fiscalYear = Number(yrEl ? yrEl.value : 2027);
+            const branchCode = _phCurrentBranch;
+            if (archNotice) archNotice.classList.toggle('hidden', fiscalYear !== 2026);
+
+            container.innerHTML = '<p class="text-xs text-on-surface-variant italic py-2">Memuat data langsung dari Supabase (' + fiscalYear + ' / ' + branchCode + ')...</p>';
+
+            const res = await window.wizProgramAllocations.fetchPrograms(fiscalYear, branchCode, { force: Boolean(force) });
+            if (res.error) {
+                _phCurrentRows = [];
+                showPhBanner('error', res.error);
+                container.innerHTML = '<div class="p-4 rounded-xl border border-red-200 bg-red-50/60 text-xs text-red-900">Tidak ada fallback default yang ditampilkan agar tidak menimpa data database.</div>';
+                return;
+            }
+
+            _phCurrentRows = res.data || [];
+            renderProgramHierarchyGroups(fiscalYear, branchCode, _phCurrentRows);
+            renderProgramHierarchyAuditLogs(fiscalYear, branchCode);
+            _phLoadedOnce = true;
+        }
+
+        function renderProgramHierarchyGroups(fiscalYear, branchCode, rows) {
+            const container = document.getElementById('ph-groups-container');
+            if (!container || !window.wizProgramAllocations) return;
+            const eng = window.wizProgramAllocations;
+            const isArchiveYear = fiscalYear <= 2026;
+
+            container.innerHTML = eng.PARENT_PROGRAMS.map(parent => {
+                const parentRows = (rows || []).filter(r => r.parent_key === parent.key);
+                const summary = eng.summarizeParentSubPrograms(parent.key, rows);
+                const warningHtml = !summary.isBalanced
+                    ? '<div class="px-3 py-2 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-[11px] font-semibold flex items-center gap-1.5"><span class="material-symbols-outlined text-sm text-amber-700">warning</span><span>' + escHtmlPh(summary.warningMessage) + '</span></div>'
+                    : '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">TOTAL ACTIVE: 100.00%</span>';
+
+                const rowHtml = parentRows.length === 0
+                    ? '<p class="text-xs text-on-surface-variant italic py-2">Belum ada sub-program di database untuk ' + escHtmlPh(parent.label) + ' (' + fiscalYear + ' / ' + branchCode + ').</p>'
+                    : parentRows.map(r => {
+                        const st = r.status || 'ACTIVE';
+                        const badgeCls = st === 'ACTIVE'
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                            : (st === 'PAUSED_STOPPED' ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-blue-100 text-blue-900 border-blue-200');
+                        const pctVal = Number(r.percentage || 0);
+                        const actionBtns = isArchiveYear ? '<span class="text-[10px] text-slate-400 italic">Arsip</span>' : (
+                            '<button type="button" onclick="phUpdatePercent(\'' + r.id + '\')" class="px-2 py-1 rounded-lg bg-primary text-on-primary text-[11px] font-bold hover:bg-primary-container cursor-pointer" title="Simpan persentase">Simpan</button>' +
+                            (st === 'ACTIVE'
+                                ? '<button type="button" onclick="phChangeStatus(\'' + r.id + '\', \'PAUSED_STOPPED\')" class="px-2 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold hover:bg-amber-200 cursor-pointer">Stop</button>' +
+                                  '<button type="button" onclick="phChangeStatus(\'' + r.id + '\', \'COMPLETED\')" class="px-2 py-1 rounded-lg bg-blue-100 text-blue-900 border border-blue-300 text-[11px] font-bold hover:bg-blue-200 cursor-pointer">Selesai</button>'
+                                : '<button type="button" onclick="phChangeStatus(\'' + r.id + '\', \'ACTIVE\')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700 cursor-pointer">Aktifkan</button>') +
+                            '<button type="button" onclick="phArchiveProgram(\'' + r.id + '\', \'' + escHtmlPh(r.program_name).replace(/'/g, '\\\'') + '\')" class="p-1 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer" title="Arsip/Hapus aman"><span class="material-symbols-outlined text-sm">delete</span></button>'
+                        );
+                        return '<div class="flex flex-col md:flex-row md:items-center justify-between gap-2 p-2.5 rounded-xl border border-outline-variant/25 bg-surface">' +
+                            '<div class="min-w-0 flex-1">' +
+                                '<div class="flex items-center gap-2 flex-wrap">' +
+                                    '<span class="font-bold text-xs text-on-surface">' + escHtmlPh(r.program_name) + '</span>' +
+                                    '<span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ' + badgeCls + '">' + escHtmlPh(st) + '</span>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="flex items-center gap-1.5 flex-wrap shrink-0">' +
+                                '<input type="number" id="ph-pct-' + r.id + '" value="' + pctVal.toFixed(2) + '" min="0" max="100" step="0.01" ' + (isArchiveYear ? 'disabled' : '') + ' class="w-20 text-right font-mono font-bold text-xs bg-surface-container-lowest border border-outline-variant rounded-lg px-2 py-1 focus:border-primary outline-none disabled:opacity-60" />' +
+                                '<span class="text-xs font-bold text-on-surface-variant">%</span>' +
+                                actionBtns +
+                            '</div>' +
+                        '</div>';
+                    }).join('');
+
+                const addBtn = isArchiveYear ? '' : '<button type="button" onclick="phAddProgram(\'' + parent.key + '\', \'' + escHtmlPh(parent.label) + '\')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 text-[11px] font-bold cursor-pointer"><span class="material-symbols-outlined text-sm">add</span><span>Tambah Sub-Program</span></button>';
+
+                return '<div class="rounded-2xl border border-outline-variant/30 p-md space-y-sm bg-surface-container-lowest">' +
+                    '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+                        '<div class="flex items-center gap-2">' +
+                            '<span class="w-3 h-3 rounded-full ' + parent.dot + '"></span>' +
+                            '<h4 class="font-bold text-sm text-on-surface">' + escHtmlPh(parent.label) + ' <span class="text-[11px] font-mono text-on-surface-variant">(' + parent.key + ')</span></h4>' +
+                        '</div>' +
+                        '<div class="flex items-center gap-2 flex-wrap">' +
+                            (summary.isBalanced ? warningHtml : '<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold">TOTAL ACTIVE: ' + summary.activeTotalPercent.toFixed(2) + '%</span>') +
+                            addBtn +
+                        '</div>' +
+                    '</div>' +
+                    (!summary.isBalanced ? warningHtml : '') +
+                    '<div class="space-y-1.5">' + rowHtml + '</div>' +
+                '</div>';
+            }).join('');
+        }
+
+        async function phAddProgram(parentKey, parentLabel) {
+            const fiscalYear = Number(document.getElementById('ph-fiscal-year')?.value || 2027);
+            const branchCode = _phCurrentBranch;
+            const name = prompt('Nama Sub-Program baru untuk ' + parentLabel + ' (' + fiscalYear + ' / ' + branchCode + '):');
+            if (!name || !name.trim()) return;
+            const pctStr = prompt('Persentase awal (%) — boleh 0 s.d. 100:', '0');
+            if (pctStr === null) return;
+            const reason = prompt('Alasan penambahan (opsional):', 'Tambah sub-program baru') || 'Tambah sub-program baru';
+            try {
+                const res = await window.wizProgramAllocations.mutate('CREATE', {
+                    fiscal_year: fiscalYear,
+                    branch_code: branchCode,
+                    parent_key: parentKey,
+                    parent_label: parentLabel,
+                    program_name: name.trim(),
+                    percentage: Number(pctStr) || 0,
+                    status: 'ACTIVE',
+                    effective_from: fiscalYear + '-01-01',
+                    sort_order: 99
+                }, reason);
+                _phCurrentRows = res.rows || [];
+                renderProgramHierarchyGroups(fiscalYear, branchCode, _phCurrentRows);
+                renderProgramHierarchyAuditLogs(fiscalYear, branchCode);
+                showPhBanner('success', 'Sub-program "' + name.trim() + '" tersimpan ke Supabase & data terbaru sudah dimuat ulang.');
+            } catch (err) {
+                showPhBanner('error', err.message || String(err));
+            }
+        }
+
+        async function phUpdatePercent(id) {
+            const fiscalYear = Number(document.getElementById('ph-fiscal-year')?.value || 2027);
+            const branchCode = _phCurrentBranch;
+            const inp = document.getElementById('ph-pct-' + id);
+            const pct = inp ? Number(inp.value) : 0;
+            if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+                showPhBanner('error', 'Persentase harus antara 0 dan 100.');
+                return;
+            }
+            const reason = prompt('Alasan perubahan persentase (dicatat di audit log):', 'Penyesuaian persentase sub-program') || 'Penyesuaian persentase sub-program';
+            try {
+                const res = await window.wizProgramAllocations.mutate('UPDATE', {
+                    id,
+                    fiscal_year: fiscalYear,
+                    branch_code: branchCode,
+                    percentage: pct
+                }, reason);
+                _phCurrentRows = res.rows || [];
+                renderProgramHierarchyGroups(fiscalYear, branchCode, _phCurrentRows);
+                renderProgramHierarchyAuditLogs(fiscalYear, branchCode);
+                showPhBanner('success', 'Persentase berhasil disimpan ke Supabase & diverifikasi ulang.');
+            } catch (err) {
+                showPhBanner('error', err.message || String(err));
+            }
+        }
+
+        async function phChangeStatus(id, newStatus) {
+            const fiscalYear = Number(document.getElementById('ph-fiscal-year')?.value || 2027);
+            const branchCode = _phCurrentBranch;
+            let pctPayload = undefined;
+            if (newStatus === 'ACTIVE') {
+                const pStr = prompt('Masukkan persentase (%) untuk mengaktifkan kembali program:', '0');
+                if (pStr === null) return;
+                pctPayload = Number(pStr) || 0;
+            }
+            const msg = newStatus === 'ACTIVE' ? 'Aktifkan kembali program' : ('Ubah status menjadi ' + newStatus + ' (persentase otomatis menjadi 0%)');
+            const reason = prompt('Alasan perubahan status:', msg);
+            if (reason === null) return;
+            try {
+                const payload = { id, fiscal_year: fiscalYear, branch_code: branchCode, status: newStatus };
+                if (pctPayload !== undefined) payload.percentage = pctPayload;
+                const res = await window.wizProgramAllocations.mutate('STATUS_CHANGE', payload, reason || msg);
+                _phCurrentRows = res.rows || [];
+                renderProgramHierarchyGroups(fiscalYear, branchCode, _phCurrentRows);
+                renderProgramHierarchyAuditLogs(fiscalYear, branchCode);
+                showPhBanner('success', 'Status program berhasil diubah menjadi ' + newStatus + ' di Supabase.');
+            } catch (err) {
+                showPhBanner('error', err.message || String(err));
+            }
+        }
+
+        async function phArchiveProgram(id, progName) {
+            if (!confirm('Hapus/Arsipkan program "' + progName + '"?\nJika sudah memiliki riwayat transaksi, sistem otomatis melakukan soft-delete (arsip aman).')) return;
+            const fiscalYear = Number(document.getElementById('ph-fiscal-year')?.value || 2027);
+            const branchCode = _phCurrentBranch;
+            const reason = prompt('Alasan arsip/hapus:', 'Arsip/hapus program') || 'Arsip/hapus program';
+            try {
+                const res = await window.wizProgramAllocations.mutate('DELETE', {
+                    id,
+                    fiscal_year: fiscalYear,
+                    branch_code: branchCode
+                }, reason);
+                _phCurrentRows = res.rows || [];
+                renderProgramHierarchyGroups(fiscalYear, branchCode, _phCurrentRows);
+                renderProgramHierarchyAuditLogs(fiscalYear, branchCode);
+                showPhBanner('success', 'Program "' + progName + '" berhasil dihapus/diarsipkan di Supabase.');
+            } catch (err) {
+                showPhBanner('error', err.message || String(err));
+            }
+        }
+
+        async function renderProgramHierarchyAuditLogs(fiscalYear, branchCode) {
+            const box = document.getElementById('ph-audit-container');
+            if (!box || !window.wizProgramAllocations) return;
+            const { data, error } = await window.wizProgramAllocations.fetchAuditLogs(fiscalYear, branchCode);
+            if (error) {
+                box.innerHTML = '<p class="text-[11px] text-amber-800 italic">Audit log terkunci RLS (hanya admin/manager JWT) atau belum tersedia.</p>';
+                return;
+            }
+            if (!data || data.length === 0) {
+                box.innerHTML = '<p class="text-xs text-on-surface-variant italic">Belum ada riwayat perubahan program untuk periode ini.</p>';
+                return;
+            }
+            box.innerHTML = '<table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-outline-variant/30 bg-surface-container-low text-on-surface-variant"><th class="p-2">Waktu</th><th class="p-2">Aksi</th><th class="p-2">Pelaku</th><th class="p-2">Alasan</th></tr></thead><tbody class="divide-y divide-outline-variant/20">' +
+                data.slice(0, 20).map(l => '<tr><td class="p-2 font-mono text-[11px]">' + escHtmlPh(l.changed_at ? new Date(l.changed_at).toLocaleString('id-ID') : '-') + '</td><td class="p-2 font-bold">' + escHtmlPh(l.action_type) + '</td><td class="p-2">' + escHtmlPh(l.changed_by) + '</td><td class="p-2">' + escHtmlPh(l.reason || '-') + '</td></tr>').join('') +
+                '</tbody></table>';
+        }
+
         function renderAllocationRulesSection() {
+            if (!_phLoadedOnce && window.wizProgramAllocations) {
+                _phLoadedOnce = true;
+                loadProgramHierarchy(false);
+            }
             if (!_paLoadedOnce && window.wizAllocationEngine) {
                 _paLoadedOnce = true;
                 syncPeriodAllocationRules(false);
