@@ -1,6 +1,28 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { MASTER_PROGRAMS } from '../lib/programs-data';
+import {
+    fetchActiveRuleForBranch,
+    fetchBranchProgramsByYear,
+} from '../lib/public-live-data';
+
+Astro.response.headers.set('Cache-Control', 'no-store, must-revalidate');
+
+const [pkpRule, sglRule, pkpPrograms, sglPrograms] = await Promise.all([
+    fetchActiveRuleForBranch(2027, 'PKP'),
+    fetchActiveRuleForBranch(2027, 'SUNGAILIAT'),
+    fetchBranchProgramsByYear(2027, 'PKP'),
+    fetchBranchProgramsByYear(2027, 'SUNGAILIAT'),
+]);
+
+const MASTER_PROGRAMS = pkpPrograms.filter((p) => p.status === 'ACTIVE');
+const LIVE_DONASI_CONFIG = {
+    fiscalYear: 2027,
+    rules: { Pangkalpinang: pkpRule, Sungailiat: sglRule },
+    activePrograms: {
+        Pangkalpinang: pkpPrograms.filter((p) => p.status === 'ACTIVE'),
+        Sungailiat: sglPrograms.filter((p) => p.status === 'ACTIVE'),
+    },
+};
 ---
 
 <BaseLayout
@@ -48,6 +70,7 @@ import { MASTER_PROGRAMS } from '../lib/programs-data';
                 <p class="text-emerald-100/90 text-sm sm:text-base leading-relaxed">
                     Setiap rupiah yang Anda tunaikan akan dikelola secara amanah, transparan, dan disalurkan tepat sasaran kepada para mustahik di Kepulauan Bangka Belitung.
                 </p>
+                <div class="mt-4 inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-emerald-50 backdrop-blur-md"><span class="material-symbols-outlined text-sm text-emerald-300">policy</span><span>Kebijakan Infak Umum {pkpRule.fiscal_year}: <strong>Operasional/Amil {pkpRule.operationalPercent}%</strong> &bull; <strong>Dana Saving {pkpRule.savingPercent}%</strong> &bull; Sisa dialokasikan ke 5 Pilar Program aktif ({pkpRule.branch_scope}).</span></div>
             </div>
         </div>
 
@@ -799,8 +822,9 @@ import { MASTER_PROGRAMS } from '../lib/programs-data';
     </style>
 
     <!-- Program Data definition for Client Script -->
-    <script is:inline define:vars={{ masterPrograms: MASTER_PROGRAMS }}>
+    <script is:inline define:vars={{ masterPrograms: MASTER_PROGRAMS, liveDonasiConfig: LIVE_DONASI_CONFIG }}>
         window.STATIC_MASTER_PROGRAMS = masterPrograms || [];
+        window.LIVE_DONASI_CONFIG = liveDonasiConfig || null;
     </script>
 
     <!-- Script from donasi.html -->
@@ -1324,12 +1348,46 @@ import { MASTER_PROGRAMS } from '../lib/programs-data';
 
             const select = document.getElementById('program-spesifik-select');
             if (select) {
-                const map = getProgramMap();
-                const list = map[catName] || [];
-                select.innerHTML = `<option value="">-- Pilih Program Spesifik ${catName} --</option>` + list.map(p => `<option value="${p}">${p}</option>`).join('');
-                if (list.length > 0) {
-                    select.value = list[0];
-                    setProgramSpesifik(list[0]);
+                const activeWil = (state.wilayah && state.wilayah.toLowerCase().includes('sungailiat')) ? 'Sungailiat' : 'Pangkalpinang';
+                const liveCfg = window.LIVE_DONASI_CONFIG;
+                const parentKey = (window.wizProgramAllocations && window.wizProgramAllocations.mapPillarAliasToParentKey)
+                    ? window.wizProgramAllocations.mapPillarAliasToParentKey(catName)
+                    : (catName.includes('Hidayah') ? 'DAKWAH' : catName.includes('Juara') ? 'PENDIDIKAN' : catName.includes('Peduli') ? 'SOSIAL' : catName.includes('Mandiri') ? 'EKONOMI' : catName.includes('Sehat') ? 'KESEHATAN' : null);
+
+                const renderOptions = (rows) => {
+                    if (!rows || rows.length === 0) {
+                        select.innerHTML = `<option value="">-- Belum ada program aktif ${catName} (${activeWil}) --</option>`;
+                        setProgramSpesifik('');
+                        return;
+                    }
+                    select.innerHTML = `<option value="">-- Pilih Program Spesifik ${catName} (${activeWil} • 2027) --</option>` +
+                        rows.map(r => {
+                            const nm = (r.program_name || r.title || '').replace(/\s+IU$/i, '').trim();
+                            const pct = Number(r.percentage !== undefined ? r.percentage : (r.allocationPercentage || 0));
+                            const id = r.id || '';
+                            return `<option value="${nm}" data-program-id="${id}" data-fiscal-year="2027">${nm}${pct > 0 ? ` (${pct}%)` : ''}</option>`;
+                        }).join('');
+                    const firstName = (rows[0].program_name || rows[0].title || '').replace(/\s+IU$/i, '').trim();
+                    select.value = firstName;
+                    setProgramSpesifik(firstName);
+                };
+
+                if (liveCfg && liveCfg.activePrograms && Array.isArray(liveCfg.activePrograms[activeWil]) && parentKey) {
+                    const ssrRows = liveCfg.activePrograms[activeWil].filter(r => r.parentKey === parentKey && r.status === 'ACTIVE');
+                    renderOptions(ssrRows);
+                }
+
+                if (window.wizProgramAllocations && window.wizProgramAllocations.fetchActiveDropdownPrograms && parentKey) {
+                    window.wizProgramAllocations.fetchActiveDropdownPrograms({
+                        branch: activeWil,
+                        pillar: parentKey,
+                        fiscalYear: 2027,
+                        force: true
+                    }).then(res => {
+                        if (res && !res.error && Array.isArray(res.data)) {
+                            renderOptions(res.data);
+                        }
+                    }).catch(() => {});
                 }
             }
             updateSummary();
@@ -1337,6 +1395,12 @@ import { MASTER_PROGRAMS } from '../lib/programs-data';
 
         function setProgramSpesifik(progName) {
             state.program = progName || '-';
+            const selEl = document.getElementById('program-spesifik-select');
+            if (selEl && selEl.selectedIndex >= 0) {
+                const opt = selEl.options[selEl.selectedIndex];
+                state.programId = (opt && opt.dataset && opt.dataset.programId) ? opt.dataset.programId : null;
+                state.fiscalYear = Number((opt && opt.dataset && opt.dataset.fiscalYear) || 2027);
+            }
             const detailCard = document.getElementById('program-detail-card');
             if (detailCard) {
                 if (progName && progName !== '-') {

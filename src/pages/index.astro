@@ -2,6 +2,8 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { fetchLivePublicStats, fetchLiveActivePrograms, formatIdrCompact } from '../lib/public-live-data';
 
+Astro.response.headers.set('Cache-Control', 'no-store, must-revalidate');
+
 const liveStats = await fetchLivePublicStats(2027);
 const liveActivePrograms = await fetchLiveActivePrograms(2027);
 const homeFeaturedPrograms = liveActivePrograms.filter(p => p.featured || p.urgent).slice(0, 6);

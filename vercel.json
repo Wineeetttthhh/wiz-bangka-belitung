@@ -2,6 +2,11 @@
   "version": 2,
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    { "source": "/program.html", "destination": "/program", "permanent": false },
+    { "source": "/donasi.html", "destination": "/donasi", "permanent": false },
+    { "source": "/laporan.html", "destination": "/laporan", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/api/og-image", "destination": "/api/og-image" },
     { "source": "/program-image/:slug.jpg", "destination": "/api/og-image?type=program&id=:slug" },

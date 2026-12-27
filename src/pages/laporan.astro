@@ -1,5 +1,14 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { fetchBranchProgramsByYear } from '../lib/public-live-data';
+
+Astro.response.headers.set('Cache-Control', 'no-store, must-revalidate');
+
+const [pkp2027, sgl2027] = await Promise.all([
+    fetchBranchProgramsByYear(2027, 'PKP'),
+    fetchBranchProgramsByYear(2027, 'SUNGAILIAT'),
+]);
+const nonActivePrograms = [...pkp2027, ...sgl2027].filter((p) => p.status !== 'ACTIVE');
 ---
 
 <BaseLayout
@@ -169,6 +178,32 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             <div id="pub-beneficiaries-months" class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2"></div>
             <div id="pub-beneficiaries-programs" class="overflow-x-auto"></div>
         </section>
+
+        <!-- Status Program Dihentikan Sementara / Selesai Tersalurkan (Jika Ada) -->
+        {nonActivePrograms.length > 0 && (
+            <section class="bg-surface-container-lowest rounded-xl shadow-level-1 border border-slate-200 p-lg space-y-md">
+                <div>
+                    <h2 class="font-headline-md text-headline-md font-bold text-slate-800 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-slate-500">inventory_2</span>
+                        <span>Status Program Dihentikan / Selesai (2027)</span>
+                    </h2>
+                    <p class="font-body-md text-caption text-on-surface-variant">Program di bawah ini tidak lagi menerima alokasi dana baru.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-sm">
+                    {nonActivePrograms.map((p) => (
+                        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-bold text-xs text-slate-900 truncate">{p.title}</div>
+                                <div class="text-[10px] text-slate-500">{p.branchCode} &bull; {p.parentLabel}</div>
+                            </div>
+                            <span class={`px-2 py-0.5 rounded-full border text-[10px] font-bold whitespace-nowrap ${p.status === 'PAUSED_STOPPED' ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-blue-100 text-blue-900 border-blue-300'}`}>
+                                {p.status === 'PAUSED_STOPPED' ? 'Dihentikan Sementara' : 'Selesai Tersalurkan'}
+                            </span>
+                        </div>
+                    ))}
+                </div>
+            </section>
+        )}
 
         <!-- Public Penyaluran Log / Transparansi Penyaluran Terbaru -->
         <section class="bg-surface-container-lowest rounded-xl shadow-level-1 border border-outline-variant/30 p-lg space-y-md">

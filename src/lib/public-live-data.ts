@@ -1,10 +1,12 @@
 /**
- * Server-side & shared loader for live 2027 public stats and active programs
- * Source of truth: Supabase (`program_allocations`, `disbursements`, `donations`, `referrals`)
+ * Server-side & shared loader for live public website data
+ * Single Source of Truth: Supabase (`v_active_allocation_rules`, `program_allocations`, `disbursements`, `donations`, `referrals`)
  */
 import { supabase } from './supabase';
 import { MASTER_PROGRAMS } from './programs-data';
 import type { ProgramItem } from './types';
+
+export type PublicBranchCode = 'PKP' | 'SUNGAILIAT';
 
 export interface PublicLiveStats {
     totalDisbursedIdr: number;
@@ -14,6 +16,33 @@ export interface PublicLiveStats {
     activeProgramsCount: number;
     activeMitraCount: number;
     fiscalYear: number;
+}
+
+export interface LiveAllocationItem {
+    category_key: string;
+    percentage: number;
+    sort_order: number;
+    label: string;
+}
+
+export interface LiveBranchRule {
+    fiscal_year: number;
+    branch_scope: string;
+    effective_from: string;
+    operationalPercent: number;
+    savingPercent: number;
+    items: LiveAllocationItem[];
+    byParentKey: Record<string, number>;
+}
+
+export interface LiveProgramCard extends ProgramItem {
+    parentKey: string;
+    parentLabel: string;
+    allocationPercentage: number;
+    status: 'ACTIVE' | 'PAUSED_STOPPED' | 'COMPLETED';
+    fiscalYear: number;
+    branchCode: PublicBranchCode;
+    isAllocatable: boolean;
 }
 
 export interface LiveDisbursalCard {
@@ -28,6 +57,26 @@ export interface LiveDisbursalCard {
     description: string;
     dateFormatted: string;
 }
+
+const CATEGORY_TO_PARENT: Record<string, string> = {
+    BERKAH_HIDAYAH: 'DAKWAH',
+    BERKAH_JUARA: 'PENDIDIKAN',
+    BERKAH_PEDULI: 'SOSIAL',
+    BERKAH_MANDIRI: 'EKONOMI',
+    BERKAH_SEHAT: 'KESEHATAN',
+    OPERATIONAL: 'OPERASIONAL',
+    SAVING: 'SAVING',
+};
+
+const CATEGORY_LABELS: Record<string, string> = {
+    OPERATIONAL: 'Operasional / Amil',
+    BERKAH_HIDAYAH: 'Berkah Hidayah (Dakwah)',
+    BERKAH_JUARA: 'Berkah Juara (Pendidikan)',
+    BERKAH_PEDULI: 'Berkah Peduli (Sosial)',
+    BERKAH_MANDIRI: 'Berkah Mandiri (Ekonomi)',
+    BERKAH_SEHAT: 'Berkah Sehat (Kesehatan)',
+    SAVING: 'Dana Saving / Cadangan',
+};
 
 const PARENT_TO_PILLAR: Record<string, string> = {
     DAKWAH: 'Dakwah & Pembinaan',
@@ -45,7 +94,17 @@ const PARENT_DEFAULT_IMAGES: Record<string, string> = {
     KESEHATAN: '/assets/images/layanan-pengobatan-gratis.png',
 };
 
-function slugifyProgram(name: string): string {
+export function normalizePublicBranch(raw?: string | null): PublicBranchCode {
+    const val = String(raw || '').trim().toLowerCase();
+    if (val.includes('sungailiat') || val === 'sgl') return 'SUNGAILIAT';
+    return 'PKP';
+}
+
+export function stripIu(name: string): string {
+    return String(name || '').trim().replace(/\s+IU$/i, '').trim();
+}
+
+export function slugifyProgram(name: string): string {
     return String(name || '')
         .toLowerCase()
         .replace(/['’]/g, '')
@@ -53,29 +112,22 @@ function slugifyProgram(name: string): string {
         .replace(/^-+|-+$/g, '');
 }
 
-function stripIu(name: string): string {
-    return String(name || '').trim().replace(/\s+IU$/i, '').trim();
-}
-
-function formatIdr(n: number): string {
+export function formatIdr(n: number): string {
     return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
 }
 
-function formatIdrCompact(n: number): string {
+export function formatIdrCompact(n: number): string {
     const val = Number(n) || 0;
     if (val >= 1_000_000_000) return `Rp ${(val / 1_000_000_000).toFixed(1).replace('.', ',')} M`;
     if (val >= 1_000_000) return `Rp ${(val / 1_000_000).toFixed(1).replace('.', ',')} Jt`;
     return formatIdr(val);
 }
 
-/**
- * Find matching metadata (image, description) from MASTER_PROGRAMS if available
- */
 function findLegacyMeta(cleanName: string, parentKey: string) {
     const norm = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '');
     const exact = MASTER_PROGRAMS.find((m) => {
         const mNorm = m.title.toLowerCase().replace(/[^a-z0-9]/g, '');
-        return mNorm === norm || mNorm.includes(norm) || norm.includes(mNorm);
+        return mNorm === norm || (norm.length > 5 && mNorm.includes(norm)) || (mNorm.length > 5 && norm.includes(mNorm));
     });
     if (exact) {
         return {
@@ -89,11 +141,88 @@ function findLegacyMeta(cleanName: string, parentKey: string) {
     }
     return {
         imageUrl: PARENT_DEFAULT_IMAGES[parentKey] || '/assets/images/default-program-wiz.jpg',
-        description: `Program resmi ${cleanName} Wahdah Inspirasi Zakat (WIZ) Bangka Belitung tahun buku 2027.`,
+        description: `Program resmi ${cleanName} Wahdah Inspirasi Zakat (WIZ) Bangka Belitung.`,
         fullDescription: `Program penyaluran resmi ${cleanName} WIZ Bangka Belitung untuk kemaslahatan umat secara transparan dan amanah.`,
         target: 25000000,
         location: 'Kepulauan Bangka Belitung',
         beneficiaries: 'Mustahik & Dhuafa Bangka Belitung',
+    };
+}
+
+/**
+ * Ambil aturan alokasi aktif dari view publik `v_active_allocation_rules`
+ * Prioritas: branch_code spesifik (PKP/SUNGAILIAT) -> fallback GLOBAL.
+ */
+export async function fetchActiveRuleForBranch(
+    fiscalYear = 2027,
+    branchCode: PublicBranchCode = 'PKP'
+): Promise<LiveBranchRule> {
+    const fallbackItems: LiveAllocationItem[] = [
+        { category_key: 'OPERATIONAL', percentage: 20, sort_order: 1, label: CATEGORY_LABELS.OPERATIONAL },
+        { category_key: 'BERKAH_HIDAYAH', percentage: 24, sort_order: 2, label: CATEGORY_LABELS.BERKAH_HIDAYAH },
+        { category_key: 'BERKAH_JUARA', percentage: 24, sort_order: 3, label: CATEGORY_LABELS.BERKAH_JUARA },
+        { category_key: 'BERKAH_PEDULI', percentage: 18, sort_order: 4, label: CATEGORY_LABELS.BERKAH_PEDULI },
+        { category_key: 'BERKAH_MANDIRI', percentage: 5, sort_order: 5, label: CATEGORY_LABELS.BERKAH_MANDIRI },
+        { category_key: 'BERKAH_SEHAT', percentage: 5, sort_order: 6, label: CATEGORY_LABELS.BERKAH_SEHAT },
+        { category_key: 'SAVING', percentage: 4, sort_order: 7, label: CATEGORY_LABELS.SAVING },
+    ];
+
+    try {
+        const { data, error } = await supabase
+            .from('v_active_allocation_rules')
+            .select('fiscal_year,branch_scope,effective_from,items')
+            .lte('fiscal_year', fiscalYear)
+            .in('branch_scope', [branchCode, 'GLOBAL'])
+            .order('fiscal_year', { ascending: false })
+            .order('effective_from', { ascending: false });
+
+        if (!error && Array.isArray(data) && data.length > 0) {
+            const branchMatch = data.find((r) => r.branch_scope === branchCode && r.fiscal_year === fiscalYear)
+                || data.find((r) => r.branch_scope === branchCode);
+            const globalMatch = data.find((r) => r.branch_scope === 'GLOBAL' && r.fiscal_year === fiscalYear)
+                || data.find((r) => r.branch_scope === 'GLOBAL');
+            const chosen = branchMatch || globalMatch || data[0];
+
+            const items: LiveAllocationItem[] = Array.isArray(chosen.items)
+                ? chosen.items.map((it: any) => ({
+                    category_key: it.category_key,
+                    percentage: Number(it.percentage) || 0,
+                    sort_order: Number(it.sort_order) || 0,
+                    label: CATEGORY_LABELS[it.category_key] || it.category_key,
+                })).sort((a: LiveAllocationItem, b: LiveAllocationItem) => a.sort_order - b.sort_order)
+                : fallbackItems;
+
+            const byParentKey: Record<string, number> = {};
+            items.forEach((it) => {
+                const pk = CATEGORY_TO_PARENT[it.category_key];
+                if (pk) byParentKey[pk] = it.percentage;
+            });
+
+            return {
+                fiscal_year: Number(chosen.fiscal_year) || fiscalYear,
+                branch_scope: chosen.branch_scope || 'GLOBAL',
+                effective_from: String(chosen.effective_from || `${fiscalYear}-01-01`).slice(0, 10),
+                operationalPercent: byParentKey.OPERASIONAL ?? 20,
+                savingPercent: byParentKey.SAVING ?? 4,
+                items,
+                byParentKey,
+            };
+        }
+    } catch {}
+
+    const byParentKey: Record<string, number> = {};
+    fallbackItems.forEach((it) => {
+        const pk = CATEGORY_TO_PARENT[it.category_key];
+        if (pk) byParentKey[pk] = it.percentage;
+    });
+    return {
+        fiscal_year: fiscalYear,
+        branch_scope: 'GLOBAL',
+        effective_from: `${fiscalYear}-01-01`,
+        operationalPercent: 20,
+        savingPercent: 4,
+        items: fallbackItems,
+        byParentKey,
     };
 }
 
@@ -157,72 +286,81 @@ export async function fetchLivePublicStats(fiscalYear = 2027): Promise<PublicLiv
     }
 }
 
-export async function fetchLiveActivePrograms(fiscalYear = 2027): Promise<Array<ProgramItem & { parentKey: string; allocationPercentage: number }>> {
+/**
+ * Ambil seluruh program (ACTIVE, PAUSED_STOPPED, COMPLETED) untuk satu cabang & tahun buku.
+ */
+export async function fetchBranchProgramsByYear(
+    fiscalYear = 2027,
+    branchCode: PublicBranchCode = 'PKP'
+): Promise<LiveProgramCard[]> {
     try {
         const { data, error } = await supabase
             .from('program_allocations')
-            .select('id,parent_key,parent_label,program_name,percentage,sort_order,branch_code,status,is_active')
+            .select('id,parent_key,parent_label,program_name,percentage,sort_order,branch_code,status,is_active,fiscal_year')
             .eq('fiscal_year', fiscalYear)
+            .eq('branch_code', branchCode)
             .eq('is_active', true)
-            .eq('status', 'ACTIVE')
             .order('parent_key', { ascending: true })
             .order('sort_order', { ascending: true });
 
         if (error || !Array.isArray(data)) return [];
 
-        const seen = new Map<string, typeof data[number]>();
-        for (const row of data) {
-            if (row.parent_key === 'OPERASIONAL' || row.parent_key === 'SAVING') continue;
-            const cleanName = stripIu(row.program_name);
-            const key = `${row.parent_key}::${cleanName.toLowerCase()}`;
-            if (!seen.has(key) || row.branch_code === 'PKP') {
-                seen.set(key, { ...row, program_name: cleanName });
-            }
-        }
+        return data
+            .filter((row) => row.parent_key !== 'OPERASIONAL' && row.parent_key !== 'SAVING')
+            .map((row) => {
+                const cleanName = fiscalYear >= 2027 ? stripIu(row.program_name) : String(row.program_name || '').trim();
+                const meta = findLegacyMeta(cleanName, row.parent_key);
+                const pillarLabel = PARENT_TO_PILLAR[row.parent_key] || 'Dakwah & Pembinaan';
+                const status = (row.status === 'PAUSED_STOPPED' || row.status === 'COMPLETED') ? row.status : 'ACTIVE';
+                const prioritySet = new Set([
+                    'pembangunan markaz',
+                    'santunan yatim',
+                    'beasiswa',
+                    'sedekah beras dhuafa',
+                    "dai qur'an",
+                    'bantuan kesehatan masyarakat dhuafa',
+                ]);
 
-        return Array.from(seen.values()).map((row) => {
-            const cleanName = stripIu(row.program_name);
-            const meta = findLegacyMeta(cleanName, row.parent_key);
-            const pillarLabel = PARENT_TO_PILLAR[row.parent_key] || 'Dakwah & Pembinaan';
-            const prioritySet = new Set([
-                'pembangunan markaz',
-                'santunan yatim',
-                'beasiswa',
-                'sedekah beras dhuafa',
-                "dai qur'an",
-                'bantuan kesehatan masyarakat dhuafa',
-            ]);
-
-            return {
-                id: String(row.id),
-                slug: slugifyProgram(cleanName),
-                title: cleanName,
-                judul: cleanName,
-                pillar: pillarLabel as ProgramItem['pillar'],
-                category: row.parent_label || pillarLabel,
-                target: meta.target,
-                targetFormatted: formatIdr(meta.target),
-                collected: 0,
-                collectedFormatted: 'Rp 0',
-                donorsCount: 0,
-                daysLeft: 365,
-                description: meta.description,
-                deskripsi_singkat: meta.description,
-                fullDescription: meta.fullDescription,
-                imageUrl: meta.imageUrl,
-                image_url: meta.imageUrl,
-                location: meta.location,
-                beneficiaries: meta.beneficiaries,
-                featured: prioritySet.has(cleanName.toLowerCase()),
-                urgent: cleanName.toLowerCase() === 'pembangunan markaz',
-                active: true,
-                parentKey: row.parent_key,
-                allocationPercentage: Number(row.percentage) || 0,
-            };
-        });
+                return {
+                    id: String(row.id),
+                    slug: slugifyProgram(cleanName),
+                    title: cleanName,
+                    judul: cleanName,
+                    pillar: pillarLabel as ProgramItem['pillar'],
+                    category: row.parent_label || pillarLabel,
+                    target: meta.target,
+                    targetFormatted: formatIdr(meta.target),
+                    collected: 0,
+                    collectedFormatted: 'Rp 0',
+                    donorsCount: 0,
+                    daysLeft: 365,
+                    description: meta.description,
+                    deskripsi_singkat: meta.description,
+                    fullDescription: meta.fullDescription,
+                    imageUrl: meta.imageUrl,
+                    image_url: meta.imageUrl,
+                    location: branchCode === 'SUNGAILIAT' ? 'Sungailiat, Kab. Bangka' : 'Pangkalpinang, Bangka Belitung',
+                    beneficiaries: meta.beneficiaries,
+                    featured: prioritySet.has(cleanName.toLowerCase()),
+                    urgent: cleanName.toLowerCase() === 'pembangunan markaz',
+                    active: status === 'ACTIVE',
+                    parentKey: row.parent_key,
+                    parentLabel: row.parent_label || pillarLabel,
+                    allocationPercentage: Number(row.percentage) || 0,
+                    status,
+                    fiscalYear: Number(row.fiscal_year) || fiscalYear,
+                    branchCode,
+                    isAllocatable: status === 'ACTIVE' && Number(row.percentage) > 0,
+                };
+            });
     } catch {
         return [];
     }
+}
+
+export async function fetchLiveActivePrograms(fiscalYear = 2027): Promise<LiveProgramCard[]> {
+    const pkp = await fetchBranchProgramsByYear(fiscalYear, 'PKP');
+    return pkp.filter((p) => p.status === 'ACTIVE');
 }
 
 export async function fetchLiveDisbursals(limit = 6): Promise<LiveDisbursalCard[]> {
@@ -258,5 +396,3 @@ export async function fetchLiveDisbursals(limit = 6): Promise<LiveDisbursalCard[
         return [];
     }
 }
-
-export { formatIdrCompact, formatIdr };
