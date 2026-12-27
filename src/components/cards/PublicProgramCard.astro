@@ -41,7 +41,7 @@ const shareLabel = formatPercentId(program.fundingSharePercent || 0);
         <img
             class={isLogo
                 ? 'w-28 sm:w-44 h-auto object-contain p-3 sm:p-4'
-                : 'w-full h-full object-cover object-center bg-white transition-transform duration-500 group-hover:scale-105'}
+                : 'w-full h-full object-contain object-center bg-white transition-transform duration-500 group-hover:scale-105'}
             src={program.imageUrl || '/assets/images/logo-wiz-babel.png'}
             onerror="this.onerror=null; this.src='/assets/images/logo-wiz-babel.png'; this.className='w-28 sm:w-44 h-auto object-contain p-3 sm:p-4';"
             alt={program.title}
