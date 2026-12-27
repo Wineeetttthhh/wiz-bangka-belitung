@@ -7699,7 +7699,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                     program: progTitle.replace(/\s+IU$/i, '').trim(),
                     programId: document.getElementById('disb-program-id')?.value || null,
                     programNameSnapshot: document.getElementById('disb-program-name-snapshot')?.value || progTitle,
-                    fiscalYear: Number(document.getElementById('disb-program-fiscal-year')?.value) || (disbDateVal ? (disbDateVal >= '2026-12-26' ? Math.max(2027, Number(disbDateVal.slice(0, 4))) : Number(disbDateVal.slice(0, 4))) : Math.max(2027, new Date().getFullYear()),
+                    fiscalYear: Number(document.getElementById('disb-program-fiscal-year')?.value) || (disbDateVal ? (disbDateVal >= '2026-12-26' ? Math.max(2027, Number(disbDateVal.slice(0, 4))) : Number(disbDateVal.slice(0, 4))) : Math.max(2027, new Date().getFullYear())),
                     beneficiariesCount: Math.max(0, Math.round(Number(document.getElementById('disb-beneficiaries-count')?.value) || 0)),
                     beneficiariesUnit: document.getElementById('disb-beneficiaries-unit')?.value || 'Jiwa',
                     amount: calc.mainAmount,
