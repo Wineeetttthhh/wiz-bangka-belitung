@@ -1154,12 +1154,37 @@ const homePillarLabel: Record<string, string> = {
             const errBox = document.getElementById('home-impact-error-client');
 
             try {
-                const resp = await fetch('/api/public-impact?year=2027&branch=ALL&_t=' + Date.now(), {
-                    cache: 'no-store'
-                });
-                const json = await resp.json();
-                if (!resp.ok || !json || !json.ok || !json.data) {
-                    const msg = (json && json.error) ? json.error : ('HTTP ' + resp.status);
+                let d = null;
+                let rpcErr = null;
+                if (window.wizSupabase && typeof window.wizSupabase.rpc === 'function') {
+                    const rpcRes = await window.wizSupabase.rpc('public_impact_summary', {
+                        p_fiscal_year: 2027,
+                        p_branch_code: null
+                    });
+                    if (rpcRes && !rpcRes.error && rpcRes.data) {
+                        d = rpcRes.data;
+                    } else if (rpcRes && rpcRes.error) {
+                        rpcErr = rpcRes.error;
+                    }
+                }
+                if (!d) {
+                    const resp = await fetch('/api/public-impact?year=2027&branch=ALL&_t=' + Date.now(), {
+                        cache: 'no-store'
+                    });
+                    const ct = resp.headers.get('content-type') || '';
+                    if (ct.includes('application/json')) {
+                        const json = await resp.json();
+                        if (resp.ok && json && json.ok && json.data) {
+                            d = json.data;
+                        } else {
+                            rpcErr = (json && json.error) ? json.error : ('HTTP ' + resp.status);
+                        }
+                    } else {
+                        rpcErr = rpcErr || ('HTTP ' + resp.status);
+                    }
+                }
+                if (!d) {
+                    const msg = rpcErr || 'Data dampak publik tidak tersedia';
                     console.error('[Beranda] Gagal sinkronisasi public_impact_summary:', msg);
                     if (errBox) {
                         errBox.textContent = 'Gagal menyinkronkan data dampak publik: ' + msg;
@@ -1169,14 +1194,13 @@ const homePillarLabel: Record<string, string> = {
                 }
 
                 if (errBox) errBox.classList.add('hidden');
-                const d = json.data;
                 if (elSalur) elSalur.textContent = fmtCompact(d.total_disbursed || 0);
                 if (elBen) elBen.textContent = Number(d.total_beneficiaries || 0).toLocaleString('id-ID');
                 if (elAct) elAct.textContent = Number(d.activity_count || 0) + ' Kegiatan Terdata';
             } catch (err) {
-                console.error('[Beranda] Error fetch /api/public-impact:', err);
+                console.error('[Beranda] Error fetch public_impact_summary:', err);
                 if (errBox) {
-                    errBox.textContent = 'Koneksi ke layanan dampak publik gagal.';
+                    errBox.textContent = 'Koneksi ke layanan dampak publik gagal: ' + (err && err.message ? err.message : 'Unknown error');
                     errBox.classList.remove('hidden');
                 }
             } finally {

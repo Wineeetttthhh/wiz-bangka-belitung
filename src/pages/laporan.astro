@@ -281,12 +281,37 @@ const nonActivePrograms = [...pkp2027, ...sgl2027].filter((p) => p.status !== 'A
             const pBox = document.getElementById('pub-beneficiaries-programs');
 
             try {
-                const resp = await fetch('/api/public-impact?year=2027&branch=' + encodeURIComponent(branchParam) + '&_t=' + Date.now(), {
-                    cache: 'no-store'
-                });
-                const json = await resp.json();
-                if (!resp.ok || !json || !json.ok || !json.data) {
-                    const msg = (json && json.error) ? json.error : ('HTTP ' + resp.status);
+                let rep = null;
+                let rpcErr = null;
+                if (window.wizSupabase && typeof window.wizSupabase.rpc === 'function') {
+                    const rpcRes = await window.wizSupabase.rpc('public_impact_summary', {
+                        p_fiscal_year: 2027,
+                        p_branch_code: branchParam === 'ALL' ? null : branchParam
+                    });
+                    if (rpcRes && !rpcRes.error && rpcRes.data) {
+                        rep = rpcRes.data;
+                    } else if (rpcRes && rpcRes.error) {
+                        rpcErr = rpcRes.error;
+                    }
+                }
+                if (!rep) {
+                    const resp = await fetch('/api/public-impact?year=2027&branch=' + encodeURIComponent(branchParam) + '&_t=' + Date.now(), {
+                        cache: 'no-store'
+                    });
+                    const ct = resp.headers.get('content-type') || '';
+                    if (ct.includes('application/json')) {
+                        const json = await resp.json();
+                        if (resp.ok && json && json.ok && json.data) {
+                            rep = json.data;
+                        } else {
+                            rpcErr = (json && json.error) ? json.error : ('HTTP ' + resp.status);
+                        }
+                    } else {
+                        rpcErr = rpcErr || ('HTTP ' + resp.status);
+                    }
+                }
+                if (!rep) {
+                    const msg = rpcErr || 'Data agregat penerima manfaat tidak tersedia';
                     console.error('[Laporan] Gagal memuat public_impact_summary:', msg);
                     if (errBox) {
                         errBox.textContent = 'Gagal memuat data Penerima Manfaat & Penyaluran dari Supabase: ' + msg;
@@ -296,7 +321,6 @@ const nonActivePrograms = [...pkp2027, ...sgl2027].filter((p) => p.status !== 'A
                 }
 
                 if (errBox) errBox.classList.add('hidden');
-                const rep = json.data;
                 if (elSalur) elSalur.textContent = formatCompactClient(rep.total_disbursed || 0);
                 if (elBen) elBen.textContent = Number(rep.total_beneficiaries || 0).toLocaleString('id-ID');
                 if (elAct) elAct.textContent = `${Number(rep.activity_count || 0)} kegiatan terdata (2027)`;

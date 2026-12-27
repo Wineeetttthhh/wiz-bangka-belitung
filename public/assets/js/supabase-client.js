@@ -824,6 +824,26 @@ const SUPABASE_CONFIG = {
                 return { data: resMaster.data[0].value.quotes, error: null };
             }
             return { data: [], error: null };
+        },
+        rpc: async (fnName, params = {}) => {
+            if (!isConfigured()) return { data: null, error: 'Supabase not configured' };
+            try {
+                const res = await fetch(`${SUPABASE_CONFIG.url.replace(/\/$/, '')}/rest/v1/rpc/${encodeURIComponent(fnName)}`, {
+                    method: 'POST',
+                    headers: headers(),
+                    body: JSON.stringify(params || {})
+                });
+                const text = await res.text();
+                let parsed = null;
+                try { parsed = text ? JSON.parse(text) : null; } catch (_) {}
+                if (!res.ok) {
+                    const msg = (parsed && (parsed.message || parsed.error)) ? (parsed.message || parsed.error) : (`HTTP ${res.status}`);
+                    return { data: null, error: msg };
+                }
+                return { data: parsed, error: null };
+            } catch (err) {
+                return { data: null, error: err && err.message ? err.message : 'Network error' };
+            }
         }
     };
 
