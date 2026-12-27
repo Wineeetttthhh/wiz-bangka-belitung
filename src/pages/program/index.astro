@@ -103,24 +103,15 @@ const branchLabel = activeBranch === 'SUNGAILIAT' ? 'Sungailiat' : 'Pangkalpinan
                                 {sec.title} <span class="font-body-md text-body-md text-on-surface-variant ml-xs font-normal">({sec.subtitle})</span>
                             </h2>
                         </div>
-                        {mainPct !== undefined && (
-                            <span class={`inline-flex items-center gap-1 px-3 py-1 rounded-full border text-xs font-extrabold ${sec.tagBg} w-fit`}>
-                                <span class="material-symbols-outlined text-sm">pie_chart</span>
-                                Porsi Infak Umum: {mainPct}%
-                            </span>
-                        )}
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
                         {list.map((program) => (
                             <article class="program-card bg-surface rounded-xl overflow-hidden shadow-ambient-1 hover:shadow-ambient-2 transition-all duration-300 border border-surface-variant flex flex-col h-full" data-category={sec.catKey} data-title={program.title}>
-                                <div class={`relative overflow-hidden aspect-[4/3] ${program.imageUrl.includes('logo-wiz-babel') ? 'bg-white flex items-center justify-center p-8' : 'bg-slate-100'}`}>
-                                    <img class={program.imageUrl.includes('logo-wiz-babel') ? 'w-44 h-auto object-contain' : 'w-full h-full object-cover transition-transform duration-500 hover:scale-105'} src={program.imageUrl || '/assets/images/logo-wiz-babel.png'} onerror="this.onerror=null; this.src='/assets/images/logo-wiz-babel.png'; this.className='w-44 h-auto object-contain';" alt={program.title}/>
+                                <div class="relative overflow-hidden aspect-[4/5] bg-white flex items-center justify-center">
+                                    <img class={program.imageUrl.includes('logo-wiz-babel') ? 'w-48 h-auto object-contain p-4' : 'w-full h-full object-contain bg-white transition-transform duration-500 hover:scale-105'} src={program.imageUrl || '/assets/images/logo-wiz-babel.png'} onerror="this.onerror=null; this.src='/assets/images/logo-wiz-babel.png'; this.className='w-48 h-auto object-contain p-4';" alt={program.title}/>
                                     <span class={`absolute top-sm left-sm ${sec.badge} text-white font-caption text-caption px-sm py-xs rounded-full font-semibold`}>
                                         {sec.title}
-                                    </span>
-                                    <span class="absolute top-sm right-sm bg-white/95 text-emerald-900 border border-emerald-200 font-mono text-xs px-2.5 py-1 rounded-full font-extrabold shadow-xs">
-                                        {program.allocationPercentage}%
                                     </span>
                                 </div>
                                 <div class="p-lg flex flex-col flex-grow">
