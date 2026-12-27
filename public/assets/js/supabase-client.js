@@ -247,6 +247,9 @@ const SUPABASE_CONFIG = {
             const verifiedByVal = data.verified_by || data.verifiedBy || (statusVal === 'verified' ? 'Admin' : null);
 
             const tanggalTransaksiVal = data.tanggal_transaksi || data.tanggalTransaksi || data.created_at || data.createdAt || new Date().toISOString();
+            const parsedTxYear = String(tanggalTransaksiVal).match(/^(\d{4})/) ? Number(String(tanggalTransaksiVal).slice(0, 4)) : new Date().getFullYear();
+            const isOpening2027Window = String(tanggalTransaksiVal).slice(0, 10) >= '2026-12-26';
+            const resolvedFiscalYear = Number(data.fiscal_year || data.fiscalYear) || (isOpening2027Window ? Math.max(2027, parsedTxYear) : parsedTxYear);
 
             const payload = {
                 id: String(data.id || generateUUID()),
@@ -261,7 +264,7 @@ const SUPABASE_CONFIG = {
                 category: String(progUtama),
                 program_id: data.program_id || data.programId || null,
                 program_name_snapshot: data.program_name_snapshot || data.programNameSnapshot || (rawProg && rawProg !== '-' ? String(rawProg) : null),
-                fiscal_year: Number(data.fiscal_year || data.fiscalYear) || (String(tanggalTransaksiVal).match(/^(\d{4})/) ? Number(String(tanggalTransaksiVal).slice(0, 4)) : new Date().getFullYear()),
+                fiscal_year: resolvedFiscalYear,
                 amount: Number(data.amount) || 0,
                 alokasi_operasional: Number(data.alokasi_operasional !== undefined ? data.alokasi_operasional : (data.alokasiOperasional || 0)),
                 alokasi_program: Number(data.alokasi_program !== undefined ? data.alokasi_program : (data.alokasiProgram || 0)),

@@ -169,11 +169,12 @@ function findLegacyMeta(cleanName: string, parentKey: string) {
         return mNorm === norm || (norm.length > 5 && mNorm.includes(norm)) || (mNorm.length > 5 && norm.includes(mNorm));
     });
 
-    // Aturan foto Dakwah: hanya Pembangunan Markaz & Tebar Qur'an Nusantara yang pakai foto khusus;
+    // Aturan foto Dakwah: Pembangunan Markaz, Tebar Qur'an Nusantara, & Keberangkatan dan Kepulangan Dai pakai foto khusus;
     // selain itu gunakan foto default / logo WIZ Babel.
     // Buka Puasa Sunnah Senin Kamis juga memakai logo WIZ Babel.
     const isMarkaz = norm.includes('markaz');
     const isTebarQuran = norm.includes('tebarquran');
+    const isDaiKeberangkatan = norm.includes('keberangkatandankepulangandai') || norm.includes('pencerahumat');
     const isBukaPuasaSunnah = norm.includes('bukapuasasunnah') || norm.includes('seninkamis');
     let overrideImg: string | null = null;
     if (parentKey === 'DAKWAH') {
@@ -181,6 +182,8 @@ function findLegacyMeta(cleanName: string, parentKey: string) {
             overrideImg = '/assets/images/pembangunan-markaz-dakwah.png';
         } else if (isTebarQuran) {
             overrideImg = '/assets/images/tebar-quran-nusantara.png';
+        } else if (isDaiKeberangkatan) {
+            overrideImg = '/assets/images/keberangkatan-dai.png';
         } else {
             overrideImg = '/assets/images/logo-wiz-babel.png';
         }

@@ -450,7 +450,7 @@ export const MASTER_PROGRAMS: ProgramItem[] = [
     {
         id: 'prog-dai-pelosok',
         slug: 'keberangkatan-kepulangan-dai',
-        title: 'Hadirkan Pencerah Umat, Dukung Perjuangan Dai',
+        title: 'Keberangkatan dan Kepulangan Dai',
         pillar: 'Berkah Hidayah',
         category: 'Dakwah & Pembinaan',
         target: 30000000,

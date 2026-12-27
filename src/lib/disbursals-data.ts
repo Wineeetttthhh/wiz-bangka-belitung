@@ -59,6 +59,6 @@ export const MASTER_DISBURSALS: DisbursalItem[] = [
         location: 'Pulau Lepar & Selat Nasik',
         date: '28 Februari 2026',
         description: 'Penyaluran tunjangan kafalah da\'i dan bantuan tiket kapal motor operasional dakwah pulau terluar.',
-        imageUrl: '/assets/images/keberangkatan-kepulangan-dai.jpg'
+        imageUrl: '/assets/images/keberangkatan-dai.png'
     }
 ];

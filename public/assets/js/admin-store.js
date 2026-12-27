@@ -117,9 +117,9 @@
         'Khitanan Massal Dhuafa': 'assets/images/khitanan-massal-dhuafa.png',
         'Khitanan Massal': 'assets/images/khitanan-massal-dhuafa.png',
         'Keberangkatan Kepulangan Dai': 'assets/images/keberangkatan-dai.png',
-        'Hadirkan Pencerah Umat, Dukung Perjuangan Dai': 'assets/images/keberangkatan-dai.png',
-        'Keberangkatan & Kepulangan Dai': 'assets/images/keberangkatan-kepulangan-dai.jpg',
-        'Keberangkatan dan Kepulangan Dai': 'assets/images/keberangkatan-kepulangan-dai.jpg',
+        'Keberangkatan dan Kepulangan Dai': 'assets/images/keberangkatan-dai.png',
+        'Keberangkatan & Kepulangan Dai': 'assets/images/keberangkatan-dai.png',
+        'Keberangkatan dan Kepulangan Dai': 'assets/images/keberangkatan-dai.png',
         'Pengadaan Celengan Sedekah Subuh': 'assets/images/default-program-wiz.jpg',
         'Pengadaan Celengan Besar': 'assets/images/default-program-wiz.jpg',
         'Pembangunan Markaz': 'assets/images/pembangunan-markaz-dakwah.png',
@@ -348,8 +348,8 @@
                         var t = (p.title || '').toLowerCase();
                         var s = (p.slug || '').toLowerCase();
                         if (p.id === 'prog-dai-pelosok' || s.includes('keberangkatan') || t.includes('keberangkatan') || t.includes('kepulangan dai') || t.includes('pencerah umat')) {
-                            if (p.title !== 'Hadirkan Pencerah Umat, Dukung Perjuangan Dai') {
-                                p.title = 'Hadirkan Pencerah Umat, Dukung Perjuangan Dai';
+                            if (p.title !== 'Keberangkatan dan Kepulangan Dai') {
+                                p.title = 'Keberangkatan dan Kepulangan Dai';
                                 pMod = true;
                             }
                             if (p.description !== "Mari berpartisipasi memfasilitasi operasional keberangkatan Dai pengabdian ke pelosok Bangka Belitung, serta dukung pendidikan syar'i calon Dai ke Makassar untuk mencetak generasi pendakwah masa depan.") {
@@ -557,7 +557,7 @@
                         { key: 'Lomba Desain Poster Dakwah', percent: 5 },
                         { key: 'Kantor DPW WI Babel & WIZ', percent: 15 },
                         { key: 'Mukerwil/Mukernas/Muktamar', percent: 10 },
-                        { key: 'Hadirkan Pencerah Umat, Dukung Perjuangan Dai', percent: 10 }
+                        { key: 'Keberangkatan dan Kepulangan Dai', percent: 10 }
                     ]
                     // Total = 100% → VALID (Khusus Pangkalpinang)
                 },
@@ -4512,7 +4512,7 @@
         },
         {
             id: 'prog-dai-pelosok',
-            title: 'Hadirkan Pencerah Umat, Dukung Perjuangan Dai',
+            title: 'Keberangkatan dan Kepulangan Dai',
             slug: 'keberangkatan-kepulangan-dai',
             pillar: 'Berkah Hidayah',
             kategori_pilar: 'Dakwah',
