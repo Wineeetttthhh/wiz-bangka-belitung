@@ -1,32 +1,35 @@
 ---
-// Stats Overview Component
+import { fetchLivePublicStats, formatIdrCompact } from '../../lib/public-live-data';
+
+const live = await fetchLivePublicStats(2027);
+
 const stats = [
     {
         icon: 'savings',
-        value: 'Rp 1,8+ M',
-        label: 'Total Dana Kebaikan',
-        sublabel: 'Tersalurkan Amanah & Tepat Sasaran',
+        value: formatIdrCompact(live.totalDisbursedIdr),
+        label: 'Total Dana Tersalurkan',
+        sublabel: `Tahun Buku ${live.fiscalYear} • Real-time`,
         color: 'text-emerald-700 bg-emerald-50 border-emerald-200'
     },
     {
         icon: 'diversity_1',
-        value: '12.450+',
+        value: live.totalBeneficiaries.toLocaleString('id-ID'),
         label: 'Penerima Manfaat',
-        sublabel: 'Santri, Yatim, Dhuafa & Mualaf',
+        sublabel: `${live.totalActivities} Kegiatan Terdata`,
         color: 'text-blue-700 bg-blue-50 border-blue-200'
     },
     {
         icon: 'task_alt',
-        value: '25+',
+        value: `${live.activeProgramsCount}`,
         label: 'Program Aktif',
         sublabel: 'Di 5 Pilar Pemberdayaan Ummat',
         color: 'text-amber-700 bg-amber-50 border-amber-200'
     },
     {
         icon: 'volunteer_activism',
-        value: '40+',
-        label: 'Da\'i & Relawan',
-        sublabel: 'Menjangkau Pelosok Pulau Bangka Belitung',
+        value: `${live.activeMitraCount}`,
+        label: 'Mitra & Relawan Aktif',
+        sublabel: 'Bangka Belitung (PKP & Sungailiat)',
         color: 'text-teal-700 bg-teal-50 border-teal-200'
     }
 ];

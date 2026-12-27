@@ -1,6 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { MASTER_PROGRAMS } from '../../lib/programs-data';
+import { fetchLiveActivePrograms } from '../../lib/public-live-data';
+
+const MASTER_PROGRAMS = await fetchLiveActivePrograms(2027);
 ---
 
 <BaseLayout
@@ -26,7 +28,7 @@ import { MASTER_PROGRAMS } from '../../lib/programs-data';
             <div class="w-full max-w-2xl mx-auto space-y-md">
                 <div class="relative w-full">
                     <span class="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-outline">search</span>
-                    <input id="program-search" class="w-full bg-surface border border-outline-variant rounded-full py-sm pl-xxl pr-lg font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" placeholder="Cari program donasi (misal: Tahfidz, Sembako, Mualaf)..." type="text"/>
+                    <input id="program-search" class="w-full bg-surface border border-outline-variant rounded-full py-sm pl-xxl pr-lg font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-sm" placeholder="Cari program donasi (misal: Markaz, Beasiswa, Santunan Yatim)..." type="text"/>
                 </div>
                 
                 <div class="flex flex-row flex-wrap justify-center items-center gap-2 mt-md" id="category-filter-buttons">
@@ -284,6 +286,11 @@ import { MASTER_PROGRAMS } from '../../lib/programs-data';
         }
 
         function renderCustomDynamicPrograms() {
+            // Daftar program di /program disinkronkan langsung dari Supabase program_allocations (2027).
+            // Jangan timpa dengan cache legacy DEFAULT_PROGRAMS.
+            filterPrograms();
+            initProgramCardShare();
+            return;
             if (!window.wizStore) return;
 
             let published = [];

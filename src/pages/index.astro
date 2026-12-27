@@ -1,5 +1,26 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { fetchLivePublicStats, fetchLiveActivePrograms, formatIdrCompact } from '../lib/public-live-data';
+
+const liveStats = await fetchLivePublicStats(2027);
+const liveActivePrograms = await fetchLiveActivePrograms(2027);
+const homeFeaturedPrograms = liveActivePrograms.filter(p => p.featured || p.urgent).slice(0, 6);
+const homeDisplayPrograms = homeFeaturedPrograms.length > 0 ? homeFeaturedPrograms : liveActivePrograms.slice(0, 6);
+
+const homePillarBadge: Record<string, string> = {
+    DAKWAH: 'bg-emerald-700',
+    PENDIDIKAN: 'bg-blue-600',
+    SOSIAL: 'bg-amber-600',
+    KESEHATAN: 'bg-rose-600',
+    EKONOMI: 'bg-purple-600'
+};
+const homePillarLabel: Record<string, string> = {
+    DAKWAH: 'Berkah Hidayah',
+    PENDIDIKAN: 'Berkah Juara',
+    SOSIAL: 'Berkah Peduli',
+    KESEHATAN: 'Berkah Sehat',
+    EKONOMI: 'Berkah Mandiri'
+};
 ---
 
 <BaseLayout
@@ -32,6 +53,52 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             <div class="lg:col-span-5 relative aspect-[4/5] sm:aspect-[4/5] lg:aspect-auto lg:h-[480px] rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl border-2 border-emerald-100 bg-slate-100 flex items-center justify-center">
                 <img id="main-hero-img" class="w-full h-full object-cover object-center transition-transform duration-700 hover:scale-105" data-site-img="hero_card" data-alt="Relawan WIZ Bangka Belitung" src="/assets/images/foto-utama-wiz.jpg" onerror="this.onerror=null; this.src='/assets/images/sedekah-beras-dhuafa.jpg';" alt="Relawan WIZ Bangka Belitung Menyerahkan Sedekah Beras"/>
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-900/25 via-transparent to-transparent pointer-events-none"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Live Impact & Penerima Manfaat Summary (Real-time dari Supabase) -->
+    <section id="impact-stats-live" class="relative -mt-4 sm:-mt-8 z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-md border border-emerald-100 flex items-start gap-3">
+                <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-xl sm:text-2xl">volunteer_activism</span>
+                </div>
+                <div class="min-w-0">
+                    <span id="home-stat-salur" class="text-lg sm:text-2xl font-black text-slate-900 block leading-tight truncate">{formatIdrCompact(liveStats.totalDisbursedIdr)}</span>
+                    <span class="text-xs font-bold text-slate-700 block">Dana Tersalurkan</span>
+                    <span class="text-[10px] text-slate-500 block">Tahun Buku 2027</span>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-md border border-blue-100 flex items-start gap-3">
+                <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-xl sm:text-2xl">groups</span>
+                </div>
+                <div class="min-w-0">
+                    <span id="home-stat-beneficiaries" class="text-lg sm:text-2xl font-black text-blue-900 block leading-tight truncate">{liveStats.totalBeneficiaries.toLocaleString('id-ID')}</span>
+                    <span class="text-xs font-bold text-slate-700 block">Penerima Manfaat</span>
+                    <span id="home-stat-activities" class="text-[10px] text-slate-500 block">{liveStats.totalActivities} Kegiatan Terdata</span>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-md border border-amber-100 flex items-start gap-3">
+                <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-xl sm:text-2xl">task_alt</span>
+                </div>
+                <div class="min-w-0">
+                    <span id="home-stat-programs" class="text-lg sm:text-2xl font-black text-slate-900 block leading-tight">{liveStats.activeProgramsCount}</span>
+                    <span class="text-xs font-bold text-slate-700 block">Program Aktif</span>
+                    <span class="text-[10px] text-slate-500 block">5 Pilar Pemberdayaan</span>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-md border border-teal-100 flex items-start gap-3">
+                <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-xl sm:text-2xl">handshake</span>
+                </div>
+                <div class="min-w-0">
+                    <span id="home-stat-mitra" class="text-lg sm:text-2xl font-black text-slate-900 block leading-tight">{liveStats.activeMitraCount}</span>
+                    <span class="text-xs font-bold text-slate-700 block">Mitra Aktif</span>
+                    <span class="text-[10px] text-slate-500 block">PKP &amp; Sungailiat</span>
+                </div>
             </div>
         </div>
     </section>
@@ -149,154 +216,39 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 lg:gap-8" id="home-featured-programs-grid">
-                <!-- 1. Berkah Hidayah (Dakwah) - Pembangunan Markaz -->
-                <article data-title="Pembangunan Markaz" class="program-card bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-slate-200 flex flex-col group">
-                    <div class="relative aspect-[3/4] overflow-hidden bg-slate-100">
-                        <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="/assets/images/pembangunan-markaz-dakwah.png" onerror="this.onerror=null; this.src='/assets/images/default-program-wiz.jpg';" alt="Pembangunan Markaz Dakwah"/>
-                        <span class="absolute top-2.5 left-2.5 bg-emerald-700 text-white text-[11px] px-2.5 py-0.5 rounded-full font-bold shadow-xs flex items-center gap-1">
-                            <span>Berkah Hidayah</span>
-                        </span>
-                    </div>
-                    <div class="p-4 sm:p-5 flex flex-col flex-grow space-y-2.5">
-                        <h3 class="text-base sm:text-lg font-black text-slate-900 line-clamp-1 group-hover:text-emerald-700 transition-colors" title="Pembangunan Markaz Dakwah">Pembangunan Markaz Dakwah</h3>
-                        <p class="text-xs sm:text-sm text-slate-600 flex-grow line-clamp-2 leading-relaxed">Pembangunan pusat markaz dakwah dan sarana pembinaan Al-Qur'an untuk umat di Bangka Belitung.</p>
-                        <div class="space-y-1 pt-1">
-                            <div class="flex justify-between text-xs text-slate-600 font-semibold">
-                                <span>Terkumpul: <strong class="text-slate-900">Rp 0</strong></span>
-                                <span class="font-bold text-emerald-700">0%</span>
+                {homeDisplayPrograms.map((program) => {
+                    const badgeBg = homePillarBadge[program.parentKey] || 'bg-emerald-700';
+                    const badgeText = homePillarLabel[program.parentKey] || program.pillar;
+                    return (
+                        <article data-title={program.title} class="program-card bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-slate-200 flex flex-col group">
+                            <div class="relative aspect-[3/4] overflow-hidden bg-slate-100">
+                                <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src={program.imageUrl || '/assets/images/default-program-wiz.jpg'} onerror="this.onerror=null; this.src='/assets/images/default-program-wiz.jpg';" alt={program.title}/>
+                                <span class={`absolute top-2.5 left-2.5 ${badgeBg} text-white text-[11px] px-2.5 py-0.5 rounded-full font-bold shadow-xs flex items-center gap-1`}>
+                                    <span>{badgeText}</span>
+                                </span>
                             </div>
-                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                                <div class="bg-emerald-700 h-2 rounded-full" style="width: 0%"></div>
+                            <div class="p-4 sm:p-5 flex flex-col flex-grow space-y-2.5">
+                                <h3 class="text-base sm:text-lg font-black text-slate-900 line-clamp-1 group-hover:text-emerald-700 transition-colors" title={program.title}>{program.title}</h3>
+                                <p class="text-xs sm:text-sm text-slate-600 flex-grow line-clamp-2 leading-relaxed">{program.description}</p>
+                                <div class="space-y-1 pt-1">
+                                    <div class="flex justify-between text-xs text-slate-600 font-semibold">
+                                        <span>Terkumpul: <strong class="text-slate-900">Rp 0</strong></span>
+                                        <span class="font-bold text-emerald-700">0%</span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                        <div class="bg-emerald-700 h-2 rounded-full" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <a href={`/donasi?program=${encodeURIComponent(program.slug)}`} class="w-full block bg-[#F7941D] hover:bg-[#ea7e00] text-white py-2.5 sm:py-3 rounded-xl hover:opacity-95 transition-opacity font-extrabold text-xs sm:text-sm text-center cursor-pointer shadow-xs active:scale-98">Donasi Sekarang</a>
                             </div>
-                        </div>
-                        <a href="/donasi?program=pembangunan-markaz" class="w-full block bg-[#F7941D] hover:bg-[#ea7e00] text-white py-2.5 sm:py-3 rounded-xl hover:opacity-95 transition-opacity font-extrabold text-xs sm:text-sm text-center cursor-pointer shadow-xs active:scale-98">Donasi Sekarang</a>
-                    </div>
-                </article>
-
-                <!-- 2. Berkah Peduli (Sosial) - Sedekah Beras Dhuafa -->
-                <article data-title="Sedekah Beras Dhuafa" class="program-card bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-slate-200 flex flex-col group">
-                    <div class="relative aspect-[3/4] overflow-hidden bg-slate-100">
-                        <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="/assets/images/sedekah-beras-dhuafa.jpg" onerror="this.onerror=null; this.src='/assets/images/tebar-sembako.jpg';" alt="Sedekah Beras Dhuafa"/>
-                        <span class="absolute top-2.5 left-2.5 bg-amber-600 text-white text-[11px] px-2.5 py-0.5 rounded-full font-bold shadow-xs flex items-center gap-1">
-                            <span>Berkah Peduli</span>
-                        </span>
-                    </div>
-                    <div class="p-4 sm:p-5 flex flex-col flex-grow space-y-2.5">
-                        <h3 class="text-base sm:text-lg font-black text-slate-900 line-clamp-1 group-hover:text-emerald-700 transition-colors" title="Sedekah Beras Dhuafa">Sedekah Beras Dhuafa</h3>
-                        <p class="text-xs sm:text-sm text-slate-600 flex-grow line-clamp-2 leading-relaxed">Bantuan pangan beras dan sembako untuk lansia dhuafa serta keluarga pra-sejahtera.</p>
-                        <div class="space-y-1 pt-1">
-                            <div class="flex justify-between text-xs text-slate-600 font-semibold">
-                                <span>Terkumpul: <strong class="text-slate-900">Rp 0</strong></span>
-                                <span class="font-bold text-amber-600">0%</span>
-                            </div>
-                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                                <div class="bg-amber-600 h-2 rounded-full" style="width: 0%"></div>
-                            </div>
-                        </div>
-                        <a href="/donasi?program=sedekah-beras-dhuafa" class="w-full block bg-[#F7941D] hover:bg-[#ea7e00] text-white py-2.5 sm:py-3 rounded-xl hover:opacity-95 transition-opacity font-extrabold text-xs sm:text-sm text-center cursor-pointer shadow-xs active:scale-98">Donasi Sekarang</a>
-                    </div>
-                </article>
-
-                <!-- 3. Berkah Juara (Pendidikan) - Beasiswa Pendidikan Juara -->
-                <article data-title="Beasiswa Pendidikan Juara" class="program-card bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-slate-200 flex flex-col group">
-                    <div class="relative aspect-[3/4] overflow-hidden bg-slate-100">
-                        <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="/assets/images/beasiswa-pendidikan-juara.jpg" onerror="this.onerror=null; this.src='/assets/images/beasiswa-tahfidz.jpg';" alt="Beasiswa Pendidikan Juara"/>
-                        <span class="absolute top-2.5 left-2.5 bg-blue-600 text-white text-[11px] px-2.5 py-0.5 rounded-full font-bold shadow-xs flex items-center gap-1">
-                            <span>Berkah Juara</span>
-                        </span>
-                    </div>
-                    <div class="p-4 sm:p-5 flex flex-col flex-grow space-y-2.5">
-                        <h3 class="text-base sm:text-lg font-black text-slate-900 line-clamp-1 group-hover:text-emerald-700 transition-colors" title="Beasiswa Pendidikan Juara">Beasiswa Pendidikan Juara</h3>
-                        <p class="text-xs sm:text-sm text-slate-600 flex-grow line-clamp-2 leading-relaxed">Bantuan biaya sekolah, SPP, dan perlengkapan belajar bagi anak-anak yatim &amp; dhuafa berprestasi.</p>
-                        <div class="space-y-1 pt-1">
-                            <div class="flex justify-between text-xs text-slate-600 font-semibold">
-                                <span>Terkumpul: <strong class="text-slate-900">Rp 0</strong></span>
-                                <span class="font-bold text-blue-600">0%</span>
-                            </div>
-                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                                <div class="bg-blue-600 h-2 rounded-full" style="width: 0%"></div>
-                            </div>
-                        </div>
-                        <a href="/donasi?program=beasiswa-pendidikan-juara" class="w-full block bg-[#F7941D] hover:bg-[#ea7e00] text-white py-2.5 sm:py-3 rounded-xl hover:opacity-95 transition-opacity font-extrabold text-xs sm:text-sm text-center cursor-pointer shadow-xs active:scale-98">Donasi Sekarang</a>
-                    </div>
-                </article>
-
-                <!-- 4. Berkah Sehat (Kesehatan) - Khitanan Massal Dhuafa -->
-                <article data-title="Khitanan Massal Dhuafa" class="program-card bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-slate-200 flex flex-col group">
-                    <div class="relative aspect-[3/4] overflow-hidden bg-slate-100">
-                        <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="/assets/images/khitanan-massal-dhuafa.jpg" onerror="this.onerror=null; this.src='/assets/images/khitanan-massal.jpg';" alt="Khitanan Massal Dhuafa"/>
-                        <span class="absolute top-2.5 left-2.5 bg-rose-600 text-white text-[11px] px-2.5 py-0.5 rounded-full font-bold shadow-xs flex items-center gap-1">
-                            <span>Berkah Sehat</span>
-                        </span>
-                    </div>
-                    <div class="p-4 sm:p-5 flex flex-col flex-grow space-y-2.5">
-                        <h3 class="text-base sm:text-lg font-black text-slate-900 line-clamp-1 group-hover:text-emerald-700 transition-colors" title="Khitanan Massal Dhuafa">Khitanan Massal Dhuafa</h3>
-                        <p class="text-xs sm:text-sm text-slate-600 flex-grow line-clamp-2 leading-relaxed">Layanan khitanan massal medis dan bingkisan berkah cuma-cuma bagi anak-anak dhuafa.</p>
-                        <div class="space-y-1 pt-1">
-                            <div class="flex justify-between text-xs text-slate-600 font-semibold">
-                                <span>Terkumpul: <strong class="text-slate-900">Rp 0</strong></span>
-                                <span class="font-bold text-rose-600">0%</span>
-                            </div>
-                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                                <div class="bg-rose-600 h-2 rounded-full" style="width: 0%"></div>
-                            </div>
-                        </div>
-                        <a href="/donasi?program=khitanan-massal-dhuafa" class="w-full block bg-[#F7941D] hover:bg-[#ea7e00] text-white py-2.5 sm:py-3 rounded-xl hover:opacity-95 transition-opacity font-extrabold text-xs sm:text-sm text-center cursor-pointer shadow-xs active:scale-98">Donasi Sekarang</a>
-                    </div>
-                </article>
-
-                <!-- 5. Berkah Sehat (Kesehatan) - Layanan Pengobatan Gratis -->
-                <article data-title="Layanan Pengobatan Gratis" class="program-card bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-slate-200 flex flex-col group">
-                    <div class="relative aspect-[3/4] overflow-hidden bg-slate-100">
-                        <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="/assets/images/bantuan-pengobatan.jpg" onerror="this.onerror=null; this.src='/assets/images/ambulance-gratis-ummat.jpg';" alt="Bantuan Kesehatan Dhuafa"/>
-                        <span class="absolute top-2.5 left-2.5 bg-rose-600 text-white text-[11px] px-2.5 py-0.5 rounded-full font-bold shadow-xs flex items-center gap-1">
-                            <span>Berkah Sehat</span>
-                        </span>
-                    </div>
-                    <div class="p-4 sm:p-5 flex flex-col flex-grow space-y-2.5">
-                        <h3 class="text-base sm:text-lg font-black text-slate-900 line-clamp-1 group-hover:text-emerald-700 transition-colors" title="Bantuan Kesehatan Dhuafa">Bantuan Kesehatan Dhuafa</h3>
-                        <p class="text-xs sm:text-sm text-slate-600 flex-grow line-clamp-2 leading-relaxed">Bantuan biaya pengobatan medis dan pendampingan kesehatan bagi pasien dhuafa.</p>
-                        <div class="space-y-1 pt-1">
-                            <div class="flex justify-between text-xs text-slate-600 font-semibold">
-                                <span>Terkumpul: <strong class="text-slate-900">Rp 0</strong></span>
-                                <span class="font-bold text-rose-600">0%</span>
-                            </div>
-                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                                <div class="bg-rose-600 h-2 rounded-full" style="width: 0%"></div>
-                            </div>
-                        </div>
-                        <a href="/donasi?program=layanan-pengobatan-gratis" class="w-full block bg-[#F7941D] hover:bg-[#ea7e00] text-white py-2.5 sm:py-3 rounded-xl hover:opacity-95 transition-opacity font-extrabold text-xs sm:text-sm text-center cursor-pointer shadow-xs active:scale-98">Donasi Sekarang</a>
-                    </div>
-                </article>
-
-                <!-- 6. Berkah Mandiri (Ekonomi) - Modal Usaha Dhuafa -->
-                <article data-title="Modal Usaha Dhuafa" class="program-card bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-slate-200 flex flex-col group">
-                    <div class="relative aspect-[3/4] overflow-hidden bg-slate-100">
-                        <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="/assets/images/modal-usaha-dhuafa.jpg" onerror="this.onerror=null; this.src='/assets/images/pelatihan-keterampilan-wirausaha.jpg';" alt="Modal Usaha Dhuafa"/>
-                        <span class="absolute top-2.5 left-2.5 bg-purple-600 text-white text-[11px] px-2.5 py-0.5 rounded-full font-bold shadow-xs flex items-center gap-1">
-                            <span>Berkah Mandiri</span>
-                        </span>
-                    </div>
-                    <div class="p-4 sm:p-5 flex flex-col flex-grow space-y-2.5">
-                        <h3 class="text-base sm:text-lg font-black text-slate-900 line-clamp-1 group-hover:text-emerald-700 transition-colors" title="Modal Usaha Dhuafa">Modal Usaha Dhuafa</h3>
-                        <p class="text-xs sm:text-sm text-slate-600 flex-grow line-clamp-2 leading-relaxed">Bantuan sarana gerobak usaha &amp; modal kerja halal tanpa riba bagi mustahik mandiri.</p>
-                        <div class="space-y-1 pt-1">
-                            <div class="flex justify-between text-xs text-slate-600 font-semibold">
-                                <span>Terkumpul: <strong class="text-slate-900">Rp 0</strong></span>
-                                <span class="font-bold text-purple-600">0%</span>
-                            </div>
-                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                                <div class="bg-purple-600 h-2 rounded-full" style="width: 0%"></div>
-                            </div>
-                        </div>
-                        <a href="/donasi?program=modal-usaha-dhuafa" class="w-full block bg-[#F7941D] hover:bg-[#ea7e00] text-white py-2.5 sm:py-3 rounded-xl hover:opacity-95 transition-opacity font-extrabold text-xs sm:text-sm text-center cursor-pointer shadow-xs active:scale-98">Donasi Sekarang</a>
-                    </div>
-                </article>
+                        </article>
+                    );
+                })}
             </div>
 
             <div class="text-center pt-2">
                 <a href="/program" class="inline-flex items-center gap-2 bg-emerald-700 text-white px-7 py-3.5 rounded-xl sm:rounded-2xl text-sm sm:text-base font-extrabold hover:bg-emerald-800 transition-all shadow-md active:scale-98">
-                    <span>Lihat Semua 30+ Program Kebaikan</span>
+                    <span>Lihat Semua {liveStats.activeProgramsCount} Program Kebaikan (2027)</span>
                     <span class="material-symbols-outlined text-base sm:text-lg">arrow_forward</span>
                 </a>
             </div>
@@ -959,6 +911,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
             const cleanDesc = (d.description || '-').replace(/\[Meta:[^\]]+\]/g, '').trim();
             const wilayah = d.wilayah || 'Pangkalpinang';
+            const cleanProg = String(d.programNameSnapshot || d.program || '-').replace(/\s+IU$/i, '').trim();
+            const benCount = Math.max(0, Number(d.beneficiariesCount !== undefined ? d.beneficiariesCount : (d.beneficiaries_count || 0)) || 0);
+            const benUnit = d.beneficiariesUnit || d.beneficiaries_unit || 'Jiwa';
 
             return `
             <div class="p-3.5 bg-amber-50/40 hover:bg-amber-50/80 transition-all duration-300 rounded-2xl border border-amber-200/60 flex items-center justify-between gap-3 shadow-xs hover:shadow-sm group">
@@ -968,10 +923,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="font-bold text-slate-900 text-xs sm:text-sm truncate" title="${escapeHtml(d.program)}">${escapeHtml(d.program)}</span>
+                            <span class="font-bold text-slate-900 text-xs sm:text-sm truncate" title="${escapeHtml(cleanProg)}">${escapeHtml(cleanProg)}</span>
                             <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
                                 📤 Disalurkan
                             </span>
+                            ${benCount > 0 ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">👥 ${benCount.toLocaleString('id-ID')} ${escapeHtml(benUnit)}</span>` : ''}
                         </div>
                         <p class="font-caption text-[11px] text-slate-600 line-clamp-1 mt-0.5" title="${escapeHtml(cleanDesc)}">
                             ${escapeHtml(cleanDesc)}
@@ -1198,7 +1154,29 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             }).join('');
         }
 
+        function renderHomeLiveImpactStats() {
+            const store = window.wizStore;
+            if (!store) return;
+            const fmt = (store.utils && store.utils.formatRupiahCompact) ? store.utils.formatRupiahCompact : (n => 'Rp ' + Number(n || 0).toLocaleString('id-ID'));
+            const elSalur = document.getElementById('home-stat-salur');
+            const elBen = document.getElementById('home-stat-beneficiaries');
+            const elAct = document.getElementById('home-stat-activities');
+
+            if (store.finance && typeof store.finance.getTotalTersalurkan === 'function' && elSalur) {
+                elSalur.textContent = fmt(store.finance.getTotalTersalurkan('Semua'));
+            }
+            if (store.disbursements && typeof store.disbursements.getBeneficiariesReport === 'function') {
+                const rep = store.disbursements.getBeneficiariesReport('Semua', 2027);
+                if (elBen) elBen.textContent = rep.totalBeneficiaries.toLocaleString('id-ID');
+                if (elAct) elAct.textContent = rep.totalActivities + ' Kegiatan Terdata';
+            }
+        }
+
         function renderHomeFeaturedPrograms() {
+            // Grid #home-featured-programs-grid sudah di-render akurat dari Supabase program_allocations (2027).
+            // Jangan timpa dengan daftar legacy hardcode lama.
+            renderHomeLiveImpactStats();
+            return;
             const grid = document.getElementById('home-featured-programs-grid');
             if (!grid || !window.wizStore) return;
 
@@ -1348,6 +1326,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             const executeRender = () => {
                 if (typeof initDynamicSiteImages === 'function') initDynamicSiteImages();
                 renderPublicNews();
+                renderHomeLiveImpactStats();
                 renderHomeFeaturedPrograms();
                 if (typeof updateDynamicProgramCards === 'function') updateDynamicProgramCards();
                 if (typeof renderVerifiedDonors === 'function') renderVerifiedDonors();

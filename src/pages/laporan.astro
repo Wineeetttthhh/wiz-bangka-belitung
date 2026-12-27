@@ -25,7 +25,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         </section>
 
         <!-- Dashboard Metrics (Bento Grid) -->
-        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-md md:gap-lg">
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-md">
             <div class="bg-surface-container-lowest p-md sm:p-lg rounded-xl shadow-level-1 border border-outline-variant/30 flex flex-col gap-xs hover:shadow-level-2 transition-all min-w-0 overflow-hidden">
                 <div class="flex items-center gap-xs sm:gap-sm text-primary">
                     <span class="material-symbols-outlined text-lg sm:text-xl">account_balance_wallet</span>
@@ -68,6 +68,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                     <div class="h-7 w-16 bg-slate-200 animate-pulse rounded-lg mt-1"></div>
                 </div>
                 <span class="font-caption text-[11px] sm:text-caption text-on-surface-variant">Donatur terverifikasi</span>
+            </div>
+
+            <div class="bg-emerald-50/60 p-md sm:p-lg rounded-xl shadow-level-1 border border-emerald-200 flex flex-col gap-xs hover:shadow-level-2 transition-all min-w-0 overflow-hidden">
+                <div class="flex items-center gap-xs sm:gap-sm text-emerald-800">
+                    <span class="material-symbols-outlined text-lg sm:text-xl">diversity_1</span>
+                    <span class="font-label-md text-xs sm:text-sm font-bold">Penerima Manfaat</span>
+                </div>
+                <div class="font-bold text-emerald-950 text-lg sm:text-xl md:text-2xl tracking-tight truncate min-w-0 w-full" id="pub-total-beneficiaries" title="Total Penerima Manfaat">
+                    <div class="h-7 w-16 bg-emerald-100 animate-pulse rounded-lg mt-1"></div>
+                </div>
+                <span id="pub-total-activities" class="font-caption text-[11px] sm:text-caption text-emerald-800/80">0 kegiatan terdata (2027)</span>
             </div>
         </section>
 
@@ -143,6 +154,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             </div>
         </section>
 
+        <!-- Laporan Penerima Manfaat (Bulanan & Tahunan) -->
+        <section class="bg-surface-container-lowest rounded-xl shadow-level-1 border border-emerald-200/70 p-lg space-y-md">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-sm border-b border-outline-variant/20 pb-sm">
+                <div>
+                    <h2 class="font-headline-md text-headline-md font-bold text-primary flex items-center gap-2">
+                        <span class="material-symbols-outlined text-emerald-700">groups</span>
+                        <span>Laporan Penerima Manfaat (Bulanan &amp; Tahunan)</span>
+                    </h2>
+                    <p class="font-body-md text-caption text-on-surface-variant">Rekap realisasi penerima manfaat dari penyaluran program WIZ Bangka Belitung tahun 2027.</p>
+                </div>
+                <div id="pub-beneficiaries-units" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div id="pub-beneficiaries-months" class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2"></div>
+            <div id="pub-beneficiaries-programs" class="overflow-x-auto"></div>
+        </section>
+
         <!-- Public Penyaluran Log / Transparansi Penyaluran Terbaru -->
         <section class="bg-surface-container-lowest rounded-xl shadow-level-1 border border-outline-variant/30 p-lg space-y-md">
             <h2 class="font-headline-md text-headline-md font-bold text-primary flex items-center gap-2">
@@ -203,6 +230,59 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             if (elSalur) elSalur.textContent = fmt(stats.totalTersalurkan);
             if (elSaldo) elSaldo.textContent = fmt(stats.saldo);
             if (elDonatur) elDonatur.textContent = stats.totalDonatur.toLocaleString('id-ID');
+
+            // Render Publik Penerima Manfaat (Bulanan & Tahunan)
+            if (wizStore.disbursements && typeof wizStore.disbursements.getBeneficiariesReport === 'function') {
+                const rep = wizStore.disbursements.getBeneficiariesReport(filterWilayah, 2027);
+                const elBen = document.getElementById('pub-total-beneficiaries');
+                const elAct = document.getElementById('pub-total-activities');
+                if (elBen) elBen.textContent = rep.totalBeneficiaries.toLocaleString('id-ID');
+                if (elAct) elAct.textContent = `${rep.totalActivities} kegiatan terdata (2027)`;
+
+                const unitBox = document.getElementById('pub-beneficiaries-units');
+                if (unitBox) {
+                    unitBox.innerHTML = Object.entries(rep.byUnit || {}).map(([u, cnt]) =>
+                        `<span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold">${Number(cnt).toLocaleString('id-ID')} ${u}</span>`
+                    ).join('');
+                }
+
+                const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                const mBox = document.getElementById('pub-beneficiaries-months');
+                if (mBox) {
+                    mBox.innerHTML = rep.byMonth.map((m, idx) => {
+                        const hasVal = m.beneficiaries > 0;
+                        return `<div class="p-2.5 rounded-xl border ${hasVal ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-outline-variant/20'} text-center">
+                            <div class="text-[10px] font-bold text-slate-500 uppercase">${monthNames[idx] || m.month}</div>
+                            <div class="text-sm font-black ${hasVal ? 'text-emerald-800' : 'text-slate-400'}">${m.beneficiaries.toLocaleString('id-ID')}</div>
+                            <div class="text-[9px] text-slate-500">${m.activities} giat</div>
+                        </div>`;
+                    }).join('');
+                }
+
+                const pBox = document.getElementById('pub-beneficiaries-programs');
+                if (pBox) {
+                    if (rep.byProgram.length === 0) {
+                        pBox.innerHTML = '<p class="text-xs text-on-surface-variant italic">Belum ada data penerima manfaat yang tercatat di tahun buku 2027.</p>';
+                    } else {
+                        pBox.innerHTML = `<table class="w-full text-left border-collapse text-xs">
+                            <thead><tr class="border-b border-outline-variant/30 bg-surface-container-low text-on-surface-variant">
+                                <th class="p-2.5">Program</th>
+                                <th class="p-2.5 text-center">Kegiatan</th>
+                                <th class="p-2.5 text-right">Penerima Manfaat</th>
+                                <th class="p-2.5 text-right">Dana Tersalurkan</th>
+                            </tr></thead>
+                            <tbody class="divide-y divide-outline-variant/20">
+                                ${rep.byProgram.map(p => `<tr>
+                                    <td class="p-2.5 font-semibold">${p.program}</td>
+                                    <td class="p-2.5 text-center">${p.activities}x</td>
+                                    <td class="p-2.5 text-right font-bold text-emerald-800">${p.beneficiaries.toLocaleString('id-ID')} ${p.unit}</td>
+                                    <td class="p-2.5 text-right font-mono">${fmt(p.amount)}</td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>`;
+                    }
+                }
+            }
 
             let disbList = wizStore.disbursements ? wizStore.disbursements.getAll() : [];
             if (filterWilayah && filterWilayah !== 'Semua') {
