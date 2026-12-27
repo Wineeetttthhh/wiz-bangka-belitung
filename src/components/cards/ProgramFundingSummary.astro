@@ -1,0 +1,122 @@
+---
+import { formatIdr, formatPercentId, type LiveProgramCard } from '../../lib/public-live-data';
+
+export interface Props {
+    programs: LiveProgramCard[];
+    fiscalYear?: number;
+}
+
+const { programs = [], fiscalYear = 2027 } = Astro.props;
+
+const pillarColors: Record<string, { bar: string; hex: string; pill: string; label: string }> = {
+    DAKWAH:     { bar: 'bg-emerald-600', hex: '#059669', pill: 'bg-emerald-50 text-emerald-800 border-emerald-200', label: 'Berkah Hidayah' },
+    PENDIDIKAN: { bar: 'bg-blue-600',    hex: '#2563eb', pill: 'bg-blue-50 text-blue-800 border-blue-200',          label: 'Berkah Juara' },
+    SOSIAL:     { bar: 'bg-amber-500',   hex: '#f59e0b', pill: 'bg-amber-50 text-amber-800 border-amber-200',       label: 'Berkah Peduli' },
+    EKONOMI:    { bar: 'bg-purple-600',  hex: '#9333ea', pill: 'bg-purple-50 text-purple-800 border-purple-200',    label: 'Berkah Mandiri' },
+    KESEHATAN:  { bar: 'bg-rose-600',    hex: '#e11d48', pill: 'bg-rose-50 text-rose-800 border-rose-200',          label: 'Berkah Sehat' },
+};
+
+const totalMasuk = programs.reduce((s, p) => s + (Number(p.totalMasuk) || 0), 0);
+const totalDisbursed = programs.reduce((s, p) => s + (Number(p.totalDisbursed) || 0), 0);
+const totalSaldo = Math.max(0, totalMasuk - totalDisbursed);
+
+const fundedPrograms = programs
+    .filter((p) => (Number(p.totalMasuk) || 0) > 0)
+    .sort((a, b) => (Number(b.totalMasuk) || 0) - (Number(a.totalMasuk) || 0))
+    .map((p) => ({
+        ...p,
+        sharePct: totalMasuk > 0 ? ((Number(p.totalMasuk) || 0) / totalMasuk) * 100 : 0,
+    }));
+---
+
+<div class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-6 lg:p-7 space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div class="space-y-1">
+            <h3 class="text-base sm:text-xl font-black text-slate-900 flex items-center gap-2">
+                <span class="material-symbols-outlined text-emerald-700 text-xl sm:text-2xl">donut_large</span>
+                <span>Proporsi Dana Masuk per Program ({fiscalYear})</span>
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-600">
+                Rincian otomatis persentase dan nominal dana program berdasarkan donasi terverifikasi yang dicatat admin.
+            </p>
+        </div>
+        <a href="/laporan" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3.5 py-2 rounded-xl transition-colors shrink-0 self-start sm:self-auto">
+            <span class="material-symbols-outlined text-base">receipt_long</span>
+            <span>Lihat Laporan Lengkap</span>
+        </a>
+    </div>
+
+    <!-- 3 Summary KPIs -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-3.5">
+            <span class="text-[11px] font-bold text-emerald-800 uppercase tracking-wide block">Total Dana Program Masuk</span>
+            <strong class="text-lg sm:text-xl font-black font-mono text-emerald-950 block mt-0.5">{formatIdr(totalMasuk)}</strong>
+        </div>
+        <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-3.5">
+            <span class="text-[11px] font-bold text-amber-800 uppercase tracking-wide block">Total Dana Tersalurkan</span>
+            <strong class="text-lg sm:text-xl font-black font-mono text-amber-950 block mt-0.5">{formatIdr(totalDisbursed)}</strong>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+            <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wide block">Sisa Saldo Program</span>
+            <strong class="text-lg sm:text-xl font-black font-mono text-slate-900 block mt-0.5">{formatIdr(totalSaldo)}</strong>
+        </div>
+    </div>
+
+    {fundedPrograms.length > 0 ? (
+        <div class="space-y-4">
+            <!-- Stacked proportional bar -->
+            <div class="space-y-1.5">
+                <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-slate-100 border border-slate-200/70">
+                    {fundedPrograms.map((p) => {
+                        const meta = pillarColors[p.parentKey] || pillarColors.DAKWAH;
+                        const w = Math.max(1.5, p.sharePct);
+                        return (
+                            <div
+                                style={`width: ${w}%; background-color: ${meta.hex};`}
+                                class="h-full transition-all duration-500 border-r border-white/40 last:border-r-0"
+                                title={`${p.title}: ${p.totalMasukFormatted} (${formatPercentId(p.sharePct)})`}
+                            ></div>
+                        );
+                    })}
+                </div>
+            </div>
+
+            <!-- Ranked breakdown list -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {fundedPrograms.map((p) => {
+                    const meta = pillarColors[p.parentKey] || pillarColors.DAKWAH;
+                    const barW = Math.min(100, Math.max(3, p.sharePct));
+                    return (
+                        <a
+                            href={`/donasi?type=Infak%20Terikat&pillar=${encodeURIComponent(p.parentKey)}&program=${encodeURIComponent(p.slug)}`}
+                            class="group rounded-xl border border-slate-200/80 hover:border-emerald-300 bg-slate-50/50 hover:bg-white p-3 transition-all flex flex-col gap-2"
+                        >
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class={`w-2.5 h-2.5 rounded-full ${meta.bar} shrink-0`}></span>
+                                        <span class="font-bold text-xs sm:text-sm text-slate-900 group-hover:text-emerald-700 transition-colors truncate">{p.title}</span>
+                                    </div>
+                                    <span class={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${meta.pill}`}>
+                                        {meta.label}
+                                    </span>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <strong class="block font-mono font-extrabold text-xs sm:text-sm text-slate-900">{p.totalMasukFormatted}</strong>
+                                    <span class="inline-block text-[11px] font-extrabold font-mono text-emerald-700">{formatPercentId(p.sharePct)}</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-1.5 rounded-full bg-slate-200/70 overflow-hidden">
+                                <div class={`${meta.bar} h-full rounded-full transition-all duration-500`} style={`width: ${barW}%`}></div>
+                            </div>
+                        </a>
+                    );
+                })}
+            </div>
+        </div>
+    ) : (
+        <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-xs sm:text-sm text-slate-600">
+            Belum ada dana masuk tercatat pada program tahun buku <strong>{fiscalYear}</strong>. Setiap donasi terverifikasi yang diinput admin akan otomatis muncul dengan nominal dan persentase proporsinya di sini.
+        </div>
+    )}
+</div>

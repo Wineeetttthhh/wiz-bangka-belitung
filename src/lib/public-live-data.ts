@@ -82,6 +82,8 @@ export interface LiveProgramCard extends ProgramItem {
     saldoFormatted: string;
     totalBeneficiaries: number;
     beneficiariesUnit: string;
+    targetProgressPercent: number;
+    fundingSharePercent: number;
 }
 
 export interface LiveDisbursalCard {
@@ -162,10 +164,20 @@ export function formatIdrCompact(n: number): string {
     return formatIdr(val);
 }
 
+export function formatPercentId(val: number): string {
+    const n = Number(val) || 0;
+    if (n <= 0) return '0%';
+    if (n < 0.1) return '<0,1%';
+    if (n < 10) return `${n.toFixed(1).replace('.', ',')}%`;
+    if (n >= 100) return `${Math.round(n)}%`;
+    return `${n.toFixed(1).replace('.', ',').replace(/,0$/, '')}%`;
+}
+
 function findLegacyMeta(cleanName: string, parentKey: string) {
     const norm = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '');
     const exact = MASTER_PROGRAMS.find((m) => {
         const mNorm = m.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (mNorm.includes('tahfidz') && !norm.includes('tahfidz')) return false;
         return mNorm === norm || (norm.length > 5 && mNorm.includes(norm)) || (mNorm.length > 5 && norm.includes(mNorm));
     });
 
@@ -450,7 +462,7 @@ export async function fetchBranchProgramsByYear(
             activeByParent[r.parent_key].push(r);
         });
 
-        return programRows.map((row) => {
+        const cards: LiveProgramCard[] = programRows.map((row) => {
             const cleanName = fiscalYear >= 2027 ? stripIu(row.program_name) : String(row.program_name || '').trim();
             const nKey = normKey(cleanName);
             const meta = findLegacyMeta(cleanName, row.parent_key);
@@ -495,6 +507,9 @@ export async function fetchBranchProgramsByYear(
             });
             totalDisbursed = Math.round(totalDisbursed);
             const saldo = Math.max(0, totalMasuk - totalDisbursed);
+            const targetProgressPercent = meta.target > 0
+                ? Number(((totalMasuk / meta.target) * 100).toFixed(2))
+                : 0;
 
             const prioritySet = new Set([
                 'pembangunan markaz',
@@ -543,8 +558,22 @@ export async function fetchBranchProgramsByYear(
                 saldoFormatted: formatIdr(saldo),
                 totalBeneficiaries,
                 beneficiariesUnit,
+                targetProgressPercent,
+                fundingSharePercent: 0,
             };
         });
+
+        // Hitung persentase porsi dana masuk tiap program terhadap total seluruh dana program yang masuk
+        const grandTotalMasuk = cards.reduce((s, c) => s + c.totalMasuk, 0);
+        if (grandTotalMasuk > 0) {
+            cards.forEach((c) => {
+                c.fundingSharePercent = c.totalMasuk > 0
+                    ? Number(((c.totalMasuk / grandTotalMasuk) * 100).toFixed(2))
+                    : 0;
+            });
+        }
+
+        return cards;
     } catch {
         return [];
     }

@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PublicProgramCard from '../components/cards/PublicProgramCard.astro';
+import ProgramFundingSummary from '../components/cards/ProgramFundingSummary.astro';
 import { fetchLivePublicStats, fetchLiveActivePrograms, formatIdr } from '../lib/public-live-data';
 
 Astro.response.headers.set('Cache-Control', 'no-store, must-revalidate');
@@ -229,6 +230,8 @@ const homePillarLabel: Record<string, string> = {
                     <PublicProgramCard program={program} showShare={false} />
                 ))}
             </div>
+
+            <ProgramFundingSummary programs={liveActivePrograms} fiscalYear={2027} />
 
             <div class="text-center pt-2">
                 <a href="/program" class="inline-flex items-center gap-2 bg-emerald-700 text-white px-7 py-3.5 rounded-xl sm:rounded-2xl text-sm sm:text-base font-extrabold hover:bg-emerald-800 transition-all shadow-md active:scale-98">
@@ -716,65 +719,11 @@ const homePillarLabel: Record<string, string> = {
         }
 
         function updateDynamicProgramCards() {
-            if (!window.wizStore) return;
-            const fmt = wizStore.utils.formatRupiahCompact;
-
-            document.querySelectorAll('article.program-card, article[data-title]').forEach(card => {
-                const titleEl = card.querySelector('h3, h4');
-                if (!titleEl) return;
-
-                const progTitle = (card.getAttribute('data-title') || titleEl.textContent).trim();
-                if (!progTitle) return;
-
-                let progObj = null;
-                if (window.wizStore && window.wizStore.programs && typeof window.wizStore.programs.getAll === 'function') {
-                    const allProgs = window.wizStore.programs.getAll();
-                    progObj = allProgs.find(p => (window.wizStore.utils && window.wizStore.utils.isProgramMatching) 
-                        ? (window.wizStore.utils.isProgramMatching(p.title, progTitle) || window.wizStore.utils.isProgramMatching(p.slug, progTitle) || window.wizStore.utils.isProgramMatching(p.id, progTitle))
-                        : (p.title && p.title.toLowerCase() === progTitle.toLowerCase()));
-                }
-
-                if (progObj) {
-                    if (titleEl && progObj.title) titleEl.textContent = progObj.title;
-                    const descEl = card.querySelector('p.font-body-md, p.card-desc, p.line-clamp-2, p.line-clamp-3, p.line-clamp-4');
-                    if (descEl && progObj.description) {
-                        descEl.textContent = progObj.description;
-                    }
-                    if (progObj.targetAmount) {
-                        card.dataset.target = progObj.targetAmount;
-                    }
-                }
-
-                const targetVal = Number(card.dataset.target) || (progObj ? progObj.targetAmount : 50000000) || 50000000;
-                const stats = wizStore.finance.getSpecificProgramStats(progTitle, 0, targetVal);
-
-                const terkumpulStrong = card.querySelector('.space-y-xs strong, .mb-lg strong');
-                if (terkumpulStrong) {
-                    terkumpulStrong.textContent = fmt(stats.terkumpul);
-                }
-
-                const percentSpan = card.querySelector('.space-y-xs span.text-primary, .space-y-xs span.font-semibold, .mb-lg .font-semibold');
-                if (percentSpan && !percentSpan.textContent.includes('Terkumpul')) {
-                    percentSpan.textContent = `${stats.percent}%`;
-                }
-
-                const progressBar = card.querySelector('.bg-tertiary-container, .bg-primary');
-                if (progressBar) {
-                    progressBar.style.width = `${stats.percent}%`;
-                }
-
-                let customImg = (progObj && (progObj.image_url || progObj.imageUrl)) ? (progObj.image_url || progObj.imageUrl) : ((wizStore.allocationRulesManager) ? wizStore.allocationRulesManager.getSpecificProgramImage(progTitle) : '');
-                if (progTitle.toLowerCase().includes('markaz') && (!customImg || customImg.includes('foto-utama-wiz') || customImg.includes('default-program-wiz'))) {
-                    customImg = '/assets/images/pembangunan-markaz-dakwah.png';
-                }
-                if (customImg && !customImg.includes('placeholder') && !customImg.includes('default-program-wiz')) {
-                    const imgEl = card.querySelector('img');
-                    if (imgEl) {
-                        imgEl.src = customImg;
-                        imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = '/assets/images/default-program-wiz.jpg'; };
-                    }
-                }
-            });
+            // Kartu program di Beranda (#home-featured-programs-grid) dirender langsung dari
+            // Supabase `program_allocations` (2027) melalui PublicProgramCard.astro.
+            // Jangan pernah menimpa judul/deskripsi/foto/angka kartu SSR dengan cache legacy wizStore.programs
+            // agar program lama seperti Tahfidz atau nama lama Dai tidak pernah muncul kembali.
+            return;
         }
 
         let activeTransparencyTab = 'all';

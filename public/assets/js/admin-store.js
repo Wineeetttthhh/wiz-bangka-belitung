@@ -119,7 +119,6 @@
         'Keberangkatan Kepulangan Dai': 'assets/images/keberangkatan-dai.png',
         'Keberangkatan dan Kepulangan Dai': 'assets/images/keberangkatan-dai.png',
         'Keberangkatan & Kepulangan Dai': 'assets/images/keberangkatan-dai.png',
-        'Keberangkatan dan Kepulangan Dai': 'assets/images/keberangkatan-dai.png',
         'Pengadaan Celengan Sedekah Subuh': 'assets/images/default-program-wiz.jpg',
         'Pengadaan Celengan Besar': 'assets/images/default-program-wiz.jpg',
         'Pembangunan Markaz': 'assets/images/pembangunan-markaz-dakwah.png',
@@ -5227,11 +5226,13 @@
         const aliasGroups = [
             ['celengan', 'sedekahsubuh', 'celenganbesar', 'pengadaancelengan', 'pengadaancelengansedekahsubuh', 'progcelengansubuh', 'pengadaancelenganbesar'],
             ['kendaraan', 'perbaikankendaraan', 'pengadaankendaraan', 'pengadaandanperbaikankendaraan', 'pengadaanperbaikankendaraan', 'progkendaraandakwah'],
-            ['dai', 'keberangkatandai', 'kepulangandai', 'keberangkatankepulangandai', 'keberangkatandankepulangandai', 'progdaipelosok', 'hadirkanpencerahumat', 'pencerahumat', 'perjuangandai', 'hadirkanpencerahumatdukungperjuangandai'],
+            ['keberangkatandai', 'kepulangandai', 'keberangkatankepulangandai', 'keberangkatandankepulangandai', 'progdaipelosok', 'hadirkanpencerahumat', 'pencerahumat', 'perjuangandai', 'hadirkanpencerahumatdukungperjuangandai'],
+            ['daiquran', 'progdaiquran'],
+            ['sedekahberasdai', 'progsedekahberasdai'],
             ['markaz', 'pembangunanmarkaz', 'progpembangunanmarkaz', 'markazdakwah'],
             ['kantor', 'kantordpw', 'kantordpwwibabeldanwiz', 'kantordpwwibabelwiz', 'progkantordpw'],
             ['mukerwil', 'mukernas', 'muktamar', 'mukerwilmukernasmuktamar', 'progmukerwil'],
-            ['tahfidz', 'tahfidzweekend', 'beasiswatahfidz', 'beasiswatahfidzdhuafa', 'progtahfidz', 'tahfidzalquran', 'berkahuntukahlulquran'],
+            ['tahfidz', 'tahfidzweekend', 'progtahfidz', 'tahfidzalquran', 'berkahuntukahlulquran'],
             ['mualaf', 'santunanmualaf', 'progsantunanmualaf'],
             ['publicspeaking', 'pelatihanpublicspeaking', 'progpublicspeaking'],
             ['dzulhijjah', 'dzhulhijjah', 'tablighakbar', 'tablighakbardzulhijjah', 'tablighakbardzhulhijjah', 'progtablighakbar'],
@@ -5247,8 +5248,8 @@
         ];
 
         for (const group of aliasGroups) {
-            const inA = group.some(alias => normA.includes(alias) || alias.includes(normA));
-            const inB = group.some(alias => normB.includes(alias) || alias.includes(normB));
+            const inA = group.some(alias => normA === alias || (alias.length >= 6 && normA.includes(alias)));
+            const inB = group.some(alias => normB === alias || (alias.length >= 6 && normB.includes(alias)));
             if (inA && inB) return true;
         }
 

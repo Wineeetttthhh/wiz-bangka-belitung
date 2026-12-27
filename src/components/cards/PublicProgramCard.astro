@@ -1,5 +1,5 @@
 ---
-import type { LiveProgramCard } from '../../lib/public-live-data';
+import { formatPercentId, type LiveProgramCard } from '../../lib/public-live-data';
 
 export interface Props {
     program: LiveProgramCard;
@@ -8,27 +8,33 @@ export interface Props {
 
 const { program, showShare = true } = Astro.props;
 
-const pillarStyles: Record<string, { badge: string; bar: string; accent: string }> = {
-    DAKWAH:     { badge: 'bg-emerald-700', bar: 'bg-emerald-600', accent: 'text-emerald-700' },
-    PENDIDIKAN: { badge: 'bg-blue-700',    bar: 'bg-blue-600',    accent: 'text-blue-700' },
-    SOSIAL:     { badge: 'bg-amber-600',   bar: 'bg-amber-600',   accent: 'text-amber-700' },
-    EKONOMI:    { badge: 'bg-purple-700',  bar: 'bg-purple-600',  accent: 'text-purple-700' },
-    KESEHATAN:  { badge: 'bg-rose-700',    bar: 'bg-rose-600',    accent: 'text-rose-700' },
+const pillarStyles: Record<string, { badge: string; bar: string; accent: string; soft: string }> = {
+    DAKWAH:     { badge: 'bg-emerald-700', bar: 'bg-emerald-600', accent: 'text-emerald-700', soft: 'bg-emerald-50 border-emerald-200/80 text-emerald-800' },
+    PENDIDIKAN: { badge: 'bg-blue-700',    bar: 'bg-blue-600',    accent: 'text-blue-700',    soft: 'bg-blue-50 border-blue-200/80 text-blue-800' },
+    SOSIAL:     { badge: 'bg-amber-600',   bar: 'bg-amber-600',   accent: 'text-amber-700',   soft: 'bg-amber-50 border-amber-200/80 text-amber-800' },
+    EKONOMI:    { badge: 'bg-purple-700',  bar: 'bg-purple-600',  accent: 'text-purple-700',  soft: 'bg-purple-50 border-purple-200/80 text-purple-800' },
+    KESEHATAN:  { badge: 'bg-rose-700',    bar: 'bg-rose-600',    accent: 'text-rose-700',    soft: 'bg-rose-50 border-rose-200/80 text-rose-800' },
 };
 
 const style = pillarStyles[program.parentKey] || pillarStyles.DAKWAH;
 const isLogo = (program.imageUrl || '').includes('logo-wiz-babel');
 const isActive2027 = program.status === 'ACTIVE' && program.fiscalYear >= 2027;
 const isPaused = program.status === 'PAUSED_STOPPED';
-const pctProgress = program.target > 0
-    ? Math.min(100, Math.round((program.totalMasuk / program.target) * 100))
-    : 0;
+const rawPct = typeof program.targetProgressPercent === 'number'
+    ? program.targetProgressPercent
+    : (program.target > 0 ? (program.totalMasuk / program.target) * 100 : 0);
+const pctLabel = formatPercentId(rawPct);
+const barWidth = program.totalMasuk > 0 ? Math.min(100, Math.max(2.5, rawPct)) : 0;
+const hasShare = (program.fundingSharePercent || 0) > 0;
+const shareLabel = formatPercentId(program.fundingSharePercent || 0);
 ---
 
 <article
     class="program-card bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-slate-200 flex flex-col h-full group"
+    data-program-id={program.id}
     data-category={program.parentKey.toLowerCase()}
     data-title={program.title}
+    data-managed="ssr-supabase"
 >
     <!-- Media & Status Header -->
     <div class="relative overflow-hidden aspect-[4/5] bg-white flex items-center justify-center border-b border-slate-100">
@@ -51,7 +57,7 @@ const pctProgress = program.target > 0
         {program.status === 'ACTIVE' ? (
             <span
                 class="absolute top-2 right-2 bg-white/95 text-emerald-900 border border-emerald-200 font-mono text-[10px] sm:text-xs px-2 py-0.5 rounded-full font-extrabold shadow-xs"
-                title={`Alokasi aktif ${program.fiscalYear}`}
+                title={`Porsi alokasi Infak Umum ${program.fiscalYear}`}
             >
                 {program.allocationPercentage}%
             </span>
@@ -85,15 +91,27 @@ const pctProgress = program.target > 0
         <div class="pt-1.5 space-y-1.5">
             <div class="flex justify-between items-center text-[10px] sm:text-xs text-slate-600 font-semibold gap-1">
                 <span class="truncate">Terkumpul: <strong class="text-slate-900 font-mono">{program.totalMasukFormatted}</strong></span>
-                <span class={`font-bold shrink-0 ${style.accent}`}>{pctProgress}%</span>
+                <span class={`font-extrabold shrink-0 tabular-nums px-1.5 py-0.5 rounded-md border text-[9px] sm:text-[11px] ${style.soft}`} title="Persentase capaian terhadap target program">{pctLabel}</span>
             </div>
             <div class="w-full bg-slate-100 rounded-full h-1.5 sm:h-2 overflow-hidden">
-                <div class={`${style.bar} h-full rounded-full transition-all duration-500`} style={`width: ${pctProgress}%`}></div>
+                <div class={`${style.bar} h-full rounded-full transition-all duration-500`} style={`width: ${barWidth}%`}></div>
             </div>
             <div class="flex justify-between items-center text-[10px] sm:text-xs pt-0.5 gap-1">
-                <span class="text-slate-500">Sisa Dana</span>
-                <strong class="text-emerald-800 font-mono font-extrabold">{program.saldoFormatted}</strong>
+                <span class="text-slate-500 truncate">{program.totalDisbursed > 0 ? 'Sisa Dana' : 'Saldo Program'}</span>
+                <strong class="text-emerald-800 font-mono font-extrabold shrink-0">{program.saldoFormatted}</strong>
             </div>
+            {program.totalDisbursed > 0 && (
+                <div class="flex justify-between items-center text-[10px] sm:text-[11px] gap-1 text-slate-500">
+                    <span>Tersalurkan</span>
+                    <span class="font-mono font-semibold text-slate-700">{program.totalDisbursedFormatted}</span>
+                </div>
+            )}
+            {hasShare && (
+                <div class="flex items-center justify-between text-[10px] sm:text-[11px] bg-slate-50 border border-slate-200/80 rounded-lg px-2 py-0.5 gap-1" title="Persentase kontribusi dari seluruh dana program yang tercatat">
+                    <span class="text-slate-600 font-medium truncate">Porsi Dana Masuk</span>
+                    <strong class="text-slate-900 font-mono font-extrabold shrink-0">{shareLabel}</strong>
+                </div>
+            )}
             {program.totalBeneficiaries > 0 && (
                 <div class="flex items-center justify-between text-[10px] sm:text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200/70 rounded-lg px-2 py-0.5">
                     <span class="flex items-center gap-1 font-medium">
