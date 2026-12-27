@@ -1,40 +1,34 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PublicProgramCard from '../../components/cards/PublicProgramCard.astro';
 import {
-    fetchActiveRuleForBranch,
     fetchBranchProgramsByYear,
-    normalizePublicBranch,
+    type PublicBranchFilter,
 } from '../../lib/public-live-data';
 
 Astro.response.headers.set('Cache-Control', 'no-store, must-revalidate');
 
-const urlBranch = Astro.url.searchParams.get('branch') || Astro.url.searchParams.get('wilayah') || 'PKP';
+const rawBranch = (Astro.url.searchParams.get('branch') || '').toUpperCase();
+const activeBranch: PublicBranchFilter = rawBranch === 'PKP' || rawBranch === 'SUNGAILIAT' ? rawBranch : 'ALL';
 const urlYear = Number(Astro.url.searchParams.get('year') || Astro.url.searchParams.get('fiscal_year') || 2027);
-const activeBranch = normalizePublicBranch(urlBranch);
 const activeYear = Number.isInteger(urlYear) && urlYear >= 2026 && urlYear <= 2030 ? urlYear : 2027;
 
-const [activeRule, allBranchPrograms] = await Promise.all([
-    fetchActiveRuleForBranch(activeYear, activeBranch),
-    fetchBranchProgramsByYear(activeYear, activeBranch),
-]);
-
-const activePrograms = allBranchPrograms.filter((p) => p.status === 'ACTIVE');
-const inactivePrograms = allBranchPrograms.filter((p) => p.status !== 'ACTIVE');
+const allPrograms = await fetchBranchProgramsByYear(activeYear, activeBranch);
+const activePrograms = allPrograms.filter((p) => p.status === 'ACTIVE');
+const inactivePrograms = allPrograms.filter((p) => p.status !== 'ACTIVE');
 
 const PILLAR_SECTIONS = [
-    { key: 'DAKWAH',      catKey: 'dakwah',     title: 'BERKAH HIDAYAH', subtitle: 'Dakwah & Pembinaan',     icon: 'mosque',              badge: 'bg-emerald-700', tagBg: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-    { key: 'PENDIDIKAN',  catKey: 'pendidikan', title: 'BERKAH JUARA',   subtitle: 'Pendidikan & Beasiswa',  icon: 'school',              badge: 'bg-blue-700',    tagBg: 'bg-blue-50 text-blue-800 border-blue-200' },
-    { key: 'SOSIAL',      catKey: 'sosial',     title: 'BERKAH PEDULI',  subtitle: 'Sosial & Kemanusiaan',   icon: 'volunteer_activism',  badge: 'bg-amber-600',   tagBg: 'bg-amber-50 text-amber-900 border-amber-200' },
-    { key: 'EKONOMI',     catKey: 'ekonomi',    title: 'BERKAH MANDIRI', subtitle: 'Ekonomi & Pemberdayaan', icon: 'storefront',          badge: 'bg-purple-700',  tagBg: 'bg-purple-50 text-purple-900 border-purple-200' },
-    { key: 'KESEHATAN',   catKey: 'kesehatan',  title: 'BERKAH SEHAT',   subtitle: 'Kesehatan Masyarakat',   icon: 'medical_services',    badge: 'bg-rose-700',    tagBg: 'bg-rose-50 text-rose-900 border-rose-200' },
+    { key: 'DAKWAH',      catKey: 'dakwah',     title: 'BERKAH HIDAYAH', subtitle: 'Dakwah & Pembinaan',     icon: 'mosque' },
+    { key: 'PENDIDIKAN',  catKey: 'pendidikan', title: 'BERKAH JUARA',   subtitle: 'Pendidikan & Beasiswa',  icon: 'school' },
+    { key: 'SOSIAL',      catKey: 'sosial',     title: 'BERKAH PEDULI',  subtitle: 'Sosial & Kemanusiaan',   icon: 'volunteer_activism' },
+    { key: 'EKONOMI',     catKey: 'ekonomi',    title: 'BERKAH MANDIRI', subtitle: 'Ekonomi & Pemberdayaan', icon: 'storefront' },
+    { key: 'KESEHATAN',   catKey: 'kesehatan',  title: 'BERKAH SEHAT',   subtitle: 'Kesehatan Masyarakat',   icon: 'medical_services' },
 ];
-
-const branchLabel = activeBranch === 'SUNGAILIAT' ? 'Sungailiat' : 'Pangkalpinang';
 ---
 
 <BaseLayout
     title={`Daftar Program ${activeYear} - WIZ Bangka Belitung`}
-    description={`Daftar resmi program aktif, persentase alokasi Infak Umum, dan transparansi penyaluran WIZ Bangka Belitung tahun ${activeYear}.`}
+    description={`Daftar resmi program kebaikan, dana terkumpul, dan sisa dana program WIZ Bangka Belitung tahun ${activeYear}.`}
     image="/assets/images/foto-utama-wiz.jpg"
 >
     <!-- Header Section -->
@@ -84,57 +78,36 @@ const branchLabel = activeBranch === 'SUNGAILIAT' ? 'Sungailiat' : 'Pangkalpinan
             <div class="max-w-container-max mx-auto px-margin-mobile md:px-lg pt-md">
                 <div class="p-4 rounded-2xl border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold flex items-center gap-2">
                     <span class="material-symbols-outlined text-amber-700">inventory_2</span>
-                    <span>Anda sedang melihat <strong>Arsip Tahun {activeYear}</strong>. Program arsip tidak lagi menerima donasi baru.</span>
+                    <span>Anda sedang melihat <strong>Arsip Tahun {activeYear}</strong>. Data historis 2026 dipertahankan apa adanya dan tidak lagi menerima donasi baru.</span>
                 </div>
             </div>
         )}
 
-        <!-- 5 Pilar Program Aktif -->
+        <!-- 5 Pilar Program (Grid 2 kolom di mobile, 3 kolom di desktop) -->
         {PILLAR_SECTIONS.map((sec) => {
-            const list = activePrograms.filter((p) => p.parentKey === sec.key);
-            const mainPct = activeRule.byParentKey[sec.key];
+            const sectionSource = activeYear <= 2026 ? allPrograms : activePrograms;
+            const list = sectionSource.filter((p) => p.parentKey === sec.key);
             if (list.length === 0) return null;
             return (
                 <section class="program-section max-w-container-max mx-auto px-margin-mobile md:px-lg py-xl border-t border-surface-variant/50 first-of-type:border-t-0" data-section-category={sec.catKey}>
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-lg">
-                        <div class="flex items-center gap-sm flex-wrap">
-                            <span class="material-symbols-outlined text-primary-container" style="font-variation-settings: 'FILL' 1;">{sec.icon}</span>
-                            <h2 class="font-headline-lg text-headline-lg text-on-surface font-bold">
-                                {sec.title} <span class="font-body-md text-body-md text-on-surface-variant ml-xs font-normal">({sec.subtitle})</span>
-                            </h2>
-                        </div>
+                    <div class="flex items-center gap-sm mb-lg">
+                        <span class="material-symbols-outlined text-primary-container" style="font-variation-settings: 'FILL' 1;">{sec.icon}</span>
+                        <h2 class="font-headline-lg text-headline-lg text-on-surface font-bold">
+                            {sec.title} <span class="font-body-md text-body-md text-on-surface-variant ml-xs font-normal">({sec.subtitle})</span>
+                        </h2>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
+                    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
                         {list.map((program) => (
-                            <article class="program-card bg-surface rounded-xl overflow-hidden shadow-ambient-1 hover:shadow-ambient-2 transition-all duration-300 border border-surface-variant flex flex-col h-full" data-category={sec.catKey} data-title={program.title}>
-                                <div class="relative overflow-hidden aspect-[4/5] bg-white flex items-center justify-center">
-                                    <img class={program.imageUrl.includes('logo-wiz-babel') ? 'w-48 h-auto object-contain p-4' : 'w-full h-full object-contain bg-white transition-transform duration-500 hover:scale-105'} src={program.imageUrl || '/assets/images/logo-wiz-babel.png'} onerror="this.onerror=null; this.src='/assets/images/logo-wiz-babel.png'; this.className='w-48 h-auto object-contain p-4';" alt={program.title}/>
-                                    <span class={`absolute top-sm left-sm ${sec.badge} text-white font-caption text-caption px-sm py-xs rounded-full font-semibold`}>
-                                        {sec.title}
-                                    </span>
-                                </div>
-                                <div class="p-lg flex flex-col flex-grow">
-                                    <h3 class="font-headline-md text-lg text-on-surface mb-2 font-bold leading-snug">{program.title}</h3>
-                                    <p class="font-body-md text-sm text-on-surface-variant mb-md flex-grow line-clamp-3">{program.description}</p>
-                                    <div class="mt-auto flex items-center gap-2 pt-sm border-t border-slate-100">
-                                        <a href={`/donasi?type=Infak%20Terikat&pillar=${encodeURIComponent(program.parentKey)}&program=${encodeURIComponent(program.slug)}`} class="flex-1 block bg-secondary-container text-on-secondary font-label-md text-label-md py-sm rounded-lg hover:bg-secondary transition-colors text-center shadow-sm font-bold">
-                                            Donasi Sekarang
-                                        </a>
-                                        <button type="button" class="program-card-share-btn inline-flex items-center justify-center p-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 transition-colors shrink-0 shadow-xs cursor-pointer" data-slug={program.slug} data-title={program.title} data-pillar={program.pillar} data-image={program.imageUrl || '/assets/images/default-program-wiz.jpg'} data-desc={program.description} title="Bagikan Link Program">
-                                            <span class="material-symbols-outlined text-[20px]">share</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </article>
+                            <PublicProgramCard program={program} showShare={true} />
                         ))}
                     </div>
                 </section>
             );
         })}
 
-        <!-- Bagian Riwayat: Program Dihentikan Sementara / Selesai Tersalurkan -->
-        {inactivePrograms.length > 0 && (
+        <!-- Bagian Riwayat 2027: Program Dihentikan Sementara / Selesai Tersalurkan -->
+        {activeYear >= 2027 && inactivePrograms.length > 0 && (
             <section class="max-w-container-max mx-auto px-margin-mobile md:px-lg py-xl border-t border-surface-variant">
                 <div class="mb-md">
                     <h2 class="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2">
@@ -143,31 +116,10 @@ const branchLabel = activeBranch === 'SUNGAILIAT' ? 'Sungailiat' : 'Pangkalpinan
                     </h2>
                     <p class="text-xs sm:text-sm text-slate-600 mt-1">Program berikut telah dihentikan sementara atau selesai tersalurkan sehingga dana baru tidak lagi dialokasikan ke program ini.</p>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-md">
-                    {inactivePrograms.map((p) => {
-                        const isPaused = p.status === 'PAUSED_STOPPED';
-                        const statusLabel = isPaused ? 'Dihentikan Sementara' : 'Selesai Tersalurkan';
-                        const statusCls = isPaused
-                            ? 'bg-amber-100 text-amber-900 border-amber-300'
-                            : 'bg-blue-100 text-blue-900 border-blue-300';
-                        return (
-                            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col gap-2">
-                                <div class="flex items-start justify-between gap-2">
-                                    <div class="min-w-0">
-                                        <div class="text-[10px] font-bold uppercase text-slate-500">{p.parentLabel}</div>
-                                        <h3 class="font-bold text-sm text-slate-900">{p.title}</h3>
-                                    </div>
-                                    <span class={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold whitespace-nowrap ${statusCls}`}>
-                                        {statusLabel}
-                                    </span>
-                                </div>
-                                <div class="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-200/80">
-                                    <span>Alokasi {p.fiscalYear}: <strong>{p.allocationPercentage}%</strong></span>
-                                    <span class="text-[11px] font-semibold italic">Donasi Ditutup</span>
-                                </div>
-                            </div>
-                        );
-                    })}
+                <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+                    {inactivePrograms.map((program) => (
+                        <PublicProgramCard program={program} showShare={false} />
+                    ))}
                 </div>
             </section>
         )}

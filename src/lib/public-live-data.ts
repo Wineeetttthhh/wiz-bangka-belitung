@@ -7,6 +7,7 @@ import { MASTER_PROGRAMS } from './programs-data';
 import type { ProgramItem } from './types';
 
 export type PublicBranchCode = 'PKP' | 'SUNGAILIAT';
+export type PublicBranchFilter = PublicBranchCode | 'ALL';
 
 export interface PublicLiveStats {
     totalDisbursedIdr: number;
@@ -43,6 +44,14 @@ export interface LiveProgramCard extends ProgramItem {
     fiscalYear: number;
     branchCode: PublicBranchCode;
     isAllocatable: boolean;
+    totalMasuk: number;
+    totalMasukFormatted: string;
+    totalDisbursed: number;
+    totalDisbursedFormatted: string;
+    saldo: number;
+    saldoFormatted: string;
+    totalBeneficiaries: number;
+    beneficiariesUnit: string;
 }
 
 export interface LiveDisbursalCard {
@@ -303,80 +312,185 @@ export async function fetchLivePublicStats(fiscalYear = 2027): Promise<PublicLiv
 }
 
 /**
- * Ambil seluruh program (ACTIVE, PAUSED_STOPPED, COMPLETED) untuk satu cabang & tahun buku.
+ * Ambil seluruh program (ACTIVE, PAUSED_STOPPED, COMPLETED) untuk satu cabang atau konsolidasi ('ALL')
+ * & tahun buku, lengkap dengan Dana Masuk, Tersalurkan, Saldo (>= Rp 0), dan Penerima Manfaat.
+ * - Saat branchCode = 'PKP' | 'SUNGAILIAT', transaksi difilter ketat per wilayah agar antar-cabang tidak tercampur.
+ * - Saat branchCode = 'ALL', menampilkan konsolidasi Bangka Belitung.
  */
 export async function fetchBranchProgramsByYear(
     fiscalYear = 2027,
-    branchCode: PublicBranchCode = 'PKP'
+    branchFilter: PublicBranchFilter = 'ALL'
 ): Promise<LiveProgramCard[]> {
     try {
-        const { data, error } = await supabase
-            .from('program_allocations')
-            .select('id,parent_key,parent_label,program_name,percentage,sort_order,branch_code,status,is_active,fiscal_year')
-            .eq('fiscal_year', fiscalYear)
-            .eq('branch_code', branchCode)
-            .eq('is_active', true)
-            .order('parent_key', { ascending: true })
-            .order('sort_order', { ascending: true });
+        const queryBranch: PublicBranchCode = branchFilter === 'SUNGAILIAT' ? 'SUNGAILIAT' : 'PKP';
+        const filterByBranch = branchFilter === 'PKP' || branchFilter === 'SUNGAILIAT';
+
+        const [{ data, error }, rule, donRes, disbRes] = await Promise.all([
+            supabase
+                .from('program_allocations')
+                .select('id,parent_key,parent_label,program_name,percentage,sort_order,branch_code,status,is_active,fiscal_year')
+                .eq('fiscal_year', fiscalYear)
+                .eq('branch_code', queryBranch)
+                .eq('is_active', true)
+                .order('parent_key', { ascending: true })
+                .order('sort_order', { ascending: true }),
+            fetchActiveRuleForBranch(fiscalYear, queryBranch),
+            supabase
+                .from('donations')
+                .select('amount,donation_type,program_id,program_name_snapshot,program_spesifik,program,status,wilayah,fiscal_year,tanggal_transaksi,created_at')
+                .eq('status', 'verified'),
+            supabase
+                .from('disbursements')
+                .select('amount,program_id,program_name_snapshot,program,wilayah,beneficiaries_count,beneficiaries_unit,fiscal_year,tanggal_penyaluran,disbursed_at'),
+        ]);
 
         if (error || !Array.isArray(data)) return [];
 
-        return data
-            .filter((row) => row.parent_key !== 'OPERASIONAL' && row.parent_key !== 'SAVING')
-            .map((row) => {
-                const cleanName = fiscalYear >= 2027 ? stripIu(row.program_name) : String(row.program_name || '').trim();
-                const meta = findLegacyMeta(cleanName, row.parent_key);
-                const pillarLabel = PARENT_TO_PILLAR[row.parent_key] || 'Dakwah & Pembinaan';
-                const status = (row.status === 'PAUSED_STOPPED' || row.status === 'COMPLETED') ? row.status : 'ACTIVE';
-                const prioritySet = new Set([
-                    'pembangunan markaz',
-                    'santunan yatim',
-                    'beasiswa',
-                    'sedekah beras dhuafa',
-                    "dai qur'an",
-                    'bantuan kesehatan masyarakat dhuafa',
-                ]);
+        const normKey = (s?: string | null) =>
+            stripIu(String(s || '')).toLowerCase().replace(/[^a-z0-9]/g, '');
 
-                return {
-                    id: String(row.id),
-                    slug: slugifyProgram(cleanName),
-                    title: cleanName,
-                    judul: cleanName,
-                    pillar: pillarLabel as ProgramItem['pillar'],
-                    category: row.parent_label || pillarLabel,
-                    target: meta.target,
-                    targetFormatted: formatIdr(meta.target),
-                    collected: 0,
-                    collectedFormatted: 'Rp 0',
-                    donorsCount: 0,
-                    daysLeft: 365,
-                    description: meta.description,
-                    deskripsi_singkat: meta.description,
-                    fullDescription: meta.fullDescription,
-                    imageUrl: meta.imageUrl,
-                    image_url: meta.imageUrl,
-                    location: 'Bangka Belitung',
-                    beneficiaries: meta.beneficiaries,
-                    featured: prioritySet.has(cleanName.toLowerCase()),
-                    urgent: cleanName.toLowerCase() === 'pembangunan markaz',
-                    active: status === 'ACTIVE',
-                    parentKey: row.parent_key,
-                    parentLabel: row.parent_label || pillarLabel,
-                    allocationPercentage: Number(row.percentage) || 0,
-                    status,
-                    fiscalYear: Number(row.fiscal_year) || fiscalYear,
-                    branchCode,
-                    isAllocatable: status === 'ACTIVE' && Number(row.percentage) > 0,
-                };
+        const yearMatch = (rowYear?: number | null, dateStr?: string | null) => {
+            if (rowYear && Number(rowYear) > 0) return Number(rowYear) === fiscalYear;
+            if (dateStr && /^\d{4}/.test(String(dateStr))) return Number(String(dateStr).slice(0, 4)) === fiscalYear;
+            return fiscalYear === 2027;
+        };
+
+        const branchMatch = (wilayah?: string | null) => {
+            if (!filterByBranch) return true;
+            const w = String(wilayah || '').toLowerCase();
+            if (branchFilter === 'SUNGAILIAT') return w.includes('sungailiat');
+            return !w.includes('sungailiat'); // PKP / Pangkalpinang
+        };
+
+        const rawYearDons = (Array.isArray(donRes.data) ? donRes.data : []).filter((d) =>
+            yearMatch(d.fiscal_year, d.tanggal_transaksi || d.created_at) && branchMatch(d.wilayah)
+        );
+        const rawYearDisb = (Array.isArray(disbRes.data) ? disbRes.data : []).filter((d) =>
+            yearMatch(d.fiscal_year, d.tanggal_penyaluran || d.disbursed_at) && branchMatch(d.wilayah)
+        );
+
+        const programRows = data.filter((row) => row.parent_key !== 'OPERASIONAL' && row.parent_key !== 'SAVING');
+
+        // Hitung total alokasi Infak Umum per program
+        const totalGeneralInfak = rawYearDons
+            .filter((d) => String(d.donation_type || '').toLowerCase().includes('umum'))
+            .reduce((s, d) => s + (Number(d.amount) || 0), 0);
+
+        const terikatDons = rawYearDons.filter(
+            (d) => !String(d.donation_type || '').toLowerCase().includes('umum')
+        );
+
+        // Kelompokkan sub-program aktif per pilar untuk distribusi proporsional Infak Umum
+        const activeByParent: Record<string, typeof programRows> = {};
+        programRows.forEach((r) => {
+            if (r.status !== 'ACTIVE' || Number(r.percentage) <= 0) return;
+            if (!activeByParent[r.parent_key]) activeByParent[r.parent_key] = [];
+            activeByParent[r.parent_key].push(r);
+        });
+
+        return programRows.map((row) => {
+            const cleanName = fiscalYear >= 2027 ? stripIu(row.program_name) : String(row.program_name || '').trim();
+            const nKey = normKey(cleanName);
+            const meta = findLegacyMeta(cleanName, row.parent_key);
+            const pillarLabel = PARENT_TO_PILLAR[row.parent_key] || 'Dakwah & Pembinaan';
+            const status = (row.status === 'PAUSED_STOPPED' || row.status === 'COMPLETED') ? row.status : 'ACTIVE';
+
+            // 1. Infak Terikat langsung ke program ini
+            const terikatMasuk = terikatDons.reduce((sum, d) => {
+                if (d.program_id && String(d.program_id) === String(row.id)) return sum + (Number(d.amount) || 0);
+                const dKey = normKey(d.program_name_snapshot || d.program_spesifik || d.program);
+                if (dKey && dKey === nKey) return sum + (Number(d.amount) || 0);
+                return sum;
+            }, 0);
+
+            // 2. Porsi dari Infak Umum sesuai aturan aktif & bobot sub-program
+            let umumMasuk = 0;
+            if (status === 'ACTIVE' && Number(row.percentage) > 0 && totalGeneralInfak > 0) {
+                const parentPct = Number(rule.byParentKey[row.parent_key] || 0);
+                const parentPool = (totalGeneralInfak * parentPct) / 100;
+                const siblings = activeByParent[row.parent_key] || [];
+                const totalSiblingPct = siblings.reduce((s, x) => s + Number(x.percentage || 0), 0) || 100;
+                umumMasuk = Math.round((parentPool * Number(row.percentage)) / totalSiblingPct);
+            }
+
+            const totalMasuk = Math.round(terikatMasuk + umumMasuk);
+
+            // 3. Penyaluran & Penerima Manfaat langsung ke program ini
+            let totalDisbursed = 0;
+            let totalBeneficiaries = 0;
+            let beneficiariesUnit = 'Jiwa';
+            rawYearDisb.forEach((db) => {
+                const matchedId = db.program_id && String(db.program_id) === String(row.id);
+                const matchedName = normKey(db.program_name_snapshot || db.program) === nKey;
+                if (matchedId || matchedName) {
+                    totalDisbursed += Number(db.amount) || 0;
+                    const bc = Math.max(0, Number(db.beneficiaries_count) || 0);
+                    if (bc > 0) {
+                        totalBeneficiaries += bc;
+                        if (db.beneficiaries_unit) beneficiariesUnit = String(db.beneficiaries_unit).trim();
+                    }
+                }
             });
+            totalDisbursed = Math.round(totalDisbursed);
+            const saldo = Math.max(0, totalMasuk - totalDisbursed);
+
+            const prioritySet = new Set([
+                'pembangunan markaz',
+                'santunan yatim',
+                'beasiswa',
+                'sedekah beras dhuafa',
+                "dai qur'an",
+                'bantuan kesehatan masyarakat dhuafa',
+            ]);
+
+            return {
+                id: String(row.id),
+                slug: slugifyProgram(cleanName),
+                title: cleanName,
+                judul: cleanName,
+                pillar: pillarLabel as ProgramItem['pillar'],
+                category: row.parent_label || pillarLabel,
+                target: meta.target,
+                targetFormatted: formatIdr(meta.target),
+                collected: totalMasuk,
+                collectedFormatted: formatIdr(totalMasuk),
+                donorsCount: 0,
+                daysLeft: 365,
+                description: meta.description,
+                deskripsi_singkat: meta.description,
+                fullDescription: meta.fullDescription,
+                imageUrl: meta.imageUrl,
+                image_url: meta.imageUrl,
+                location: 'Bangka Belitung',
+                beneficiaries: meta.beneficiaries,
+                featured: prioritySet.has(cleanName.toLowerCase()),
+                urgent: cleanName.toLowerCase() === 'pembangunan markaz',
+                active: status === 'ACTIVE',
+                parentKey: row.parent_key,
+                parentLabel: row.parent_label || pillarLabel,
+                allocationPercentage: Number(row.percentage) || 0,
+                status,
+                fiscalYear: Number(row.fiscal_year) || fiscalYear,
+                branchCode: queryBranch,
+                isAllocatable: status === 'ACTIVE' && Number(row.percentage) > 0,
+                totalMasuk,
+                totalMasukFormatted: formatIdr(totalMasuk),
+                totalDisbursed,
+                totalDisbursedFormatted: formatIdr(totalDisbursed),
+                saldo,
+                saldoFormatted: formatIdr(saldo),
+                totalBeneficiaries,
+                beneficiariesUnit,
+            };
+        });
     } catch {
         return [];
     }
 }
 
 export async function fetchLiveActivePrograms(fiscalYear = 2027): Promise<LiveProgramCard[]> {
-    const pkp = await fetchBranchProgramsByYear(fiscalYear, 'PKP');
-    return pkp.filter((p) => p.status === 'ACTIVE');
+    const all = await fetchBranchProgramsByYear(fiscalYear, 'ALL');
+    return all.filter((p) => p.status === 'ACTIVE');
 }
 
 export async function fetchLiveDisbursals(limit = 6): Promise<LiveDisbursalCard[]> {
