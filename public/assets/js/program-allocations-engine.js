@@ -92,27 +92,54 @@
         const p = params || {};
         const branchCode = normalizeProgramBranchCode(p.branch || p.branchCode || p.wilayah);
         const parentKey = mapPillarAliasToParentKey(p.pillar || p.parentKey || p.parent_key);
-        const fiscalYear = p.fiscalYear
+        const requestedYear = p.fiscalYear
             ? Number(p.fiscalYear)
             : extractFiscalYearFromDate(p.date || p.transactionDate);
+        let fiscalYear = requestedYear;
 
         if (!parentKey) {
-            return { data: [], branchCode, parentKey: null, fiscalYear, error: null };
+            return { data: [], branchCode, parentKey: null, fiscalYear, requestedYear, error: null };
         }
 
-        const res = await fetchPrograms(fiscalYear, branchCode, { force: Boolean(p.force) });
-        if (res.error) {
-            return { data: [], branchCode, parentKey, fiscalYear, error: res.error };
-        }
-
-        const activeRows = (res.data || []).filter(
+        const filterActive = (rows) => (rows || []).filter(
             r => r && r.parent_key === parentKey && r.is_active !== false && r.status === 'ACTIVE'
         ).sort((a, b) => {
             const od = (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
             return od !== 0 ? od : String(a.program_name || '').localeCompare(String(b.program_name || ''));
         });
 
-        return { data: activeRows, branchCode, parentKey, fiscalYear, error: null };
+        // 1. Coba tahun sesuai tanggal transaksi (untuk input baru, tahun >= 2027 atau tahun aktif dashboard)
+        let res = await fetchPrograms(fiscalYear, branchCode, { force: Boolean(p.force) });
+        if (res.error) {
+            return { data: [], branchCode, parentKey, fiscalYear, requestedYear, error: res.error };
+        }
+
+        let activeRows = filterActive(res.data);
+
+        // 2. Jika tanggal masih akhir 2026 (arsip 2026 berstatus COMPLETED), otomatis muat program AKTIF tahun buku 2027
+        //    agar input baru akhir Desember 2026 untuk pembukaan 2027 tetap memakai daftar program aktif terbaru
+        //    tanpa memunculkan arsip 2026.
+        if (activeRows.length === 0 && fiscalYear < 2027) {
+            const activeYear = 2027;
+            const res2027 = await fetchPrograms(activeYear, branchCode, { force: Boolean(p.force) });
+            if (!res2027.error) {
+                const active2027 = filterActive(res2027.data);
+                if (active2027.length > 0) {
+                    activeRows = active2027;
+                    fiscalYear = activeYear;
+                }
+            }
+        }
+
+        return {
+            data: activeRows,
+            branchCode,
+            parentKey,
+            fiscalYear,
+            requestedYear,
+            usedActiveYearFallback: fiscalYear !== requestedYear,
+            error: null
+        };
     }
 
     function filterAllocatableSubPrograms(items) {
