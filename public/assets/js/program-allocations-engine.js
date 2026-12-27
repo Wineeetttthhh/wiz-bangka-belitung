@@ -54,6 +54,67 @@
         return `Gagal ${actionLabel} di Supabase: ${raw}`;
     }
 
+    function normalizeProgramBranchCode(wilayah) {
+        const raw = String(wilayah || '').trim().toLowerCase();
+        if (raw.includes('sungailiat') || raw === 'sgl') return 'SUNGAILIAT';
+        return 'PKP';
+    }
+
+    function mapPillarAliasToParentKey(alias) {
+        const raw = String(alias || '').trim().toLowerCase();
+        if (!raw) return null;
+        if (raw.includes('hidayah') || raw.includes('dakwah')) return 'DAKWAH';
+        if (raw.includes('juara') || raw.includes('pendidikan') || raw.includes('beasiswa')) return 'PENDIDIKAN';
+        if (raw.includes('peduli') || raw.includes('sosial') || raw.includes('kemanusiaan')) return 'SOSIAL';
+        if (raw.includes('mandiri') || raw.includes('ekonomi') || raw.includes('pemberdayaan')) return 'EKONOMI';
+        if (raw.includes('sehat') || raw.includes('kesehatan')) return 'KESEHATAN';
+        if (raw.includes('operasional') || raw.includes('operational')) return 'OPERASIONAL';
+        if (raw.includes('saving') || raw.includes('cadangan')) return 'SAVING';
+        return null;
+    }
+
+    function extractFiscalYearFromDate(dateValue) {
+        if (dateValue instanceof Date && !Number.isNaN(dateValue.getTime())) {
+            return dateValue.getFullYear();
+        }
+        const str = String(dateValue || '').trim();
+        const m = str.match(/^(\d{4})/);
+        if (m) return Number(m[1]);
+        return Math.max(new Date().getFullYear(), 2027);
+    }
+
+    /**
+     * Ambil daftar dropdown program AKTIF langsung dari Supabase `program_allocations`.
+     * TIDAK ADA fallback array hardcode lama!
+     * Hanya mengembalikan baris dengan `is_active = true` dan `status = 'ACTIVE'`.
+     */
+    async function fetchActiveDropdownPrograms(params) {
+        const p = params || {};
+        const branchCode = normalizeProgramBranchCode(p.branch || p.branchCode || p.wilayah);
+        const parentKey = mapPillarAliasToParentKey(p.pillar || p.parentKey || p.parent_key);
+        const fiscalYear = p.fiscalYear
+            ? Number(p.fiscalYear)
+            : extractFiscalYearFromDate(p.date || p.transactionDate);
+
+        if (!parentKey) {
+            return { data: [], branchCode, parentKey: null, fiscalYear, error: null };
+        }
+
+        const res = await fetchPrograms(fiscalYear, branchCode, { force: Boolean(p.force) });
+        if (res.error) {
+            return { data: [], branchCode, parentKey, fiscalYear, error: res.error };
+        }
+
+        const activeRows = (res.data || []).filter(
+            r => r && r.parent_key === parentKey && r.is_active !== false && r.status === 'ACTIVE'
+        ).sort((a, b) => {
+            const od = (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+            return od !== 0 ? od : String(a.program_name || '').localeCompare(String(b.program_name || ''));
+        });
+
+        return { data: activeRows, branchCode, parentKey, fiscalYear, error: null };
+    }
+
     function filterAllocatableSubPrograms(items) {
         return (Array.isArray(items) ? items : []).filter(
             it => it && it.is_active !== false && it.status === 'ACTIVE' && Number(it.percentage) > 0
@@ -255,7 +316,11 @@
     root.wizProgramAllocations = {
         PARENT_PROGRAMS,
         PARENT_META_MAP,
+        normalizeProgramBranchCode,
+        mapPillarAliasToParentKey,
+        extractFiscalYearFromDate,
         invalidateCache,
+        fetchActiveDropdownPrograms,
         filterAllocatableSubPrograms,
         summarizeParentSubPrograms,
         allocateParentAmountToSubPrograms,

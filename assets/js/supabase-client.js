@@ -259,6 +259,9 @@ const SUPABASE_CONFIG = {
                 program_spesifik: String(rawProg),
                 program: String(rawProg),
                 category: String(progUtama),
+                program_id: data.program_id || data.programId || null,
+                program_name_snapshot: data.program_name_snapshot || data.programNameSnapshot || (rawProg && rawProg !== '-' ? String(rawProg) : null),
+                fiscal_year: Number(data.fiscal_year || data.fiscalYear) || (String(tanggalTransaksiVal).match(/^(\d{4})/) ? Number(String(tanggalTransaksiVal).slice(0, 4)) : new Date().getFullYear()),
                 amount: Number(data.amount) || 0,
                 alokasi_operasional: Number(data.alokasi_operasional !== undefined ? data.alokasi_operasional : (data.alokasiOperasional || 0)),
                 alokasi_program: Number(data.alokasi_program !== undefined ? data.alokasi_program : (data.alokasiProgram || 0)),
@@ -275,8 +278,16 @@ const SUPABASE_CONFIG = {
                 created_at: tanggalTransaksiVal || data.created_at || data.createdAt || new Date().toISOString()
             };
             let res = await upsert('donations', payload);
-            if (res.error && (String(res.error).includes('tanggal_transaksi') || (res.error.message && String(res.error.message).includes('tanggal_transaksi')))) {
-                delete payload.tanggal_transaksi;
+            if (res.error && (
+                String(res.error).includes('tanggal_transaksi') ||
+                String(res.error).includes('program_id') ||
+                String(res.error).includes('program_name_snapshot') ||
+                String(res.error).includes('fiscal_year')
+            )) {
+                if (String(res.error).includes('tanggal_transaksi')) delete payload.tanggal_transaksi;
+                if (String(res.error).includes('program_id')) delete payload.program_id;
+                if (String(res.error).includes('program_name_snapshot')) delete payload.program_name_snapshot;
+                if (String(res.error).includes('fiscal_year')) delete payload.fiscal_year;
                 res = await upsert('donations', payload);
             }
             return res;
@@ -672,6 +683,9 @@ const SUPABASE_CONFIG = {
                 id: String(disb.id || ('disb-' + Date.now())),
                 wilayah: String(disb.wilayah || 'Pangkalpinang'),
                 program: String(disb.program || 'Infak Umum'),
+                program_id: disb.program_id || disb.programId || null,
+                program_name_snapshot: disb.program_name_snapshot || disb.programNameSnapshot || String(disb.program || ''),
+                fiscal_year: Number(disb.fiscal_year || disb.fiscalYear) || (String(disb.tanggal_penyaluran || disb.tanggalPenyaluran || disb.disbursed_at || disb.disbursedAt || '').match(/^(\d{4})/) ? Number(String(disb.tanggal_penyaluran || disb.tanggalPenyaluran || disb.disbursed_at || disb.disbursedAt).slice(0, 4)) : new Date().getFullYear()),
                 disbursement_category: disbCat,
                 source_type: sType,
                 target_type: tType,
@@ -686,11 +700,22 @@ const SUPABASE_CONFIG = {
                 created_at: disb.created_at || disb.createdAt || new Date().toISOString()
             };
             let res = await upsert('disbursements', payload);
-            if (res.error && (String(res.error).includes('tanggal_penyaluran') || String(res.error).includes('subsidi_details') || (res.error.message && (String(res.error.message).includes('tanggal_penyaluran') || String(res.error.message).includes('subsidi_details'))))) {
-                delete payload.tanggal_penyaluran;
-                delete payload.subsidi_details;
-                delete payload.amount_from_program;
-                delete payload.amount_from_subsidi;
+            if (res.error && (
+                String(res.error).includes('tanggal_penyaluran') ||
+                String(res.error).includes('subsidi_details') ||
+                String(res.error).includes('program_id') ||
+                String(res.error).includes('program_name_snapshot') ||
+                String(res.error).includes('fiscal_year')
+            )) {
+                if (String(res.error).includes('tanggal_penyaluran')) delete payload.tanggal_penyaluran;
+                if (String(res.error).includes('subsidi_details')) {
+                    delete payload.subsidi_details;
+                    delete payload.amount_from_program;
+                    delete payload.amount_from_subsidi;
+                }
+                if (String(res.error).includes('program_id')) delete payload.program_id;
+                if (String(res.error).includes('program_name_snapshot')) delete payload.program_name_snapshot;
+                if (String(res.error).includes('fiscal_year')) delete payload.fiscal_year;
                 res = await upsert('disbursements', payload);
             }
             return res;

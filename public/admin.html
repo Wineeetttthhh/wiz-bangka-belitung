@@ -2191,12 +2191,12 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
                     <div>
                         <label class="block font-label-md text-label-md text-on-surface font-semibold mb-xs">Tanggal Pemasukan / Transaksi *</label>
-                        <input type="date" id="man-date" required
+                        <input type="date" id="man-date" required onchange="handleAdminWilayahOrDateChange()"
                             class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2.5 font-body-md text-on-surface focus:border-primary outline-none font-medium">
                     </div>
                     <div>
                         <label class="block font-label-md text-label-md text-on-surface font-semibold mb-xs">Wilayah Operasional *</label>
-                        <select id="man-wilayah" required
+                        <select id="man-wilayah" required onchange="handleAdminWilayahOrDateChange()"
                             class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2.5 font-body-md text-on-surface focus:border-primary outline-none font-bold text-primary">
                             <option value="Pangkalpinang">Pangkalpinang</option>
                             <option value="Sungailiat">Sungailiat</option>
@@ -2228,12 +2228,17 @@
                             <option value="Berkah Juara">BERKAH JUARA (Pendidikan)</option>
                             <option value="Berkah Sehat">BERKAH SEHAT (Kesehatan)</option>
                             <option value="Berkah Mandiri">BERKAH MANDIRI (Ekonomi)</option>
+                            <option value="Operasional">OPERASIONAL</option>
+                            <option value="Dana Saving">DANA SAVING</option>
                         </select>
                     </div>
                     <div>
                         <label class="block font-label-md text-label-md text-on-surface font-semibold mb-xs">Program
                             Spesifik *</label>
-                        <select id="man-program-spesifik"
+                        <input type="hidden" id="man-program-id" value="">
+                        <input type="hidden" id="man-program-name-snapshot" value="">
+                        <input type="hidden" id="man-program-fiscal-year" value="">
+                        <select id="man-program-spesifik" onchange="syncSelectedProgramMeta('man')"
                             class="w-full bg-surface border border-outline-variant rounded-lg px-4 py-2.5 font-body-md text-on-surface focus:border-primary outline-none text-sm">
                             <option value="">-- Pilih Program Utama Terlebih Dahulu --</option>
                         </select>
@@ -2385,6 +2390,9 @@
                 <!-- 3. Program Spesifik (Target Penyaluran) - DINAMIS DI BAWAH PILAR -->
                 <div>
                     <label class="block font-label-md text-label-md text-on-surface font-semibold mb-xs">Program Spesifik (Target Penyaluran) *</label>
+                    <input type="hidden" id="disb-program-id" value="">
+                    <input type="hidden" id="disb-program-name-snapshot" value="">
+                    <input type="hidden" id="disb-program-fiscal-year" value="">
                     <select id="disb-program" required onchange="handleDisbProgramSelect(this.value)"
                         class="w-full bg-surface border border-outline-variant rounded-lg px-4 py-2.5 font-body-md text-on-surface focus:border-primary outline-none text-sm font-semibold">
                         <option value="">-- Pilih Program Utama (Pilar) Terlebih Dahulu --</option>
@@ -2498,7 +2506,7 @@
                 <!-- 6. Tanggal & Waktu Penyaluran -->
                 <div>
                     <label class="block font-label-md text-label-md text-on-surface font-semibold mb-xs">Tanggal &amp; Waktu Penyaluran *</label>
-                    <input type="datetime-local" id="disb-date" required
+                    <input type="datetime-local" id="disb-date" required onchange="handleDisbDateChange(this.value)"
                         class="w-full bg-surface border border-outline-variant rounded-lg px-4 py-2.5 font-body-md text-on-surface focus:border-primary outline-none">
                 </div>
                 <div class="flex gap-md pt-sm">
@@ -4335,7 +4343,7 @@
                 if (d.referralId && wizStore.referrals) {
                     const refObj = wizStore.referrals.getById(d.referralId);
                     if (refObj) {
-                        const rate = d.referralRate !== undefined ? d.referralRate : 6;
+                        const rate = d.referralRate !== undefined ? d.referralRate : 10;
                         const recurringBadge = d.isRecurringDonor ? '<span class="px-1.5 py-0.5 rounded text-[9px] bg-purple-100 text-purple-800 font-bold ml-1">Donatur Tetap</span>' : '';
                         refBadge = `<div class="text-[11px] text-amber-800 font-bold flex items-center gap-1 mt-0.5 flex-wrap"><span class="material-symbols-outlined text-[13px] text-amber-600">handshake</span> Mitra: ${refObj.name} (${rate}%)${recurringBadge}</div>`;
                     }
@@ -5382,19 +5390,112 @@
             updateAdminAllocationCalc();
         }
 
-        function handleAdminProgramUtamaChange(catVal) {
+        function syncSelectedProgramMeta(prefix) {
+            const sel = document.getElementById(prefix === 'man' ? 'man-program-spesifik' : 'disb-program');
+            const idEl = document.getElementById(prefix + '-program-id');
+            const snapEl = document.getElementById(prefix + '-program-name-snapshot');
+            const fyEl = document.getElementById(prefix + '-program-fiscal-year');
+            if (!sel) return;
+            const opt = sel.options[sel.selectedIndex];
+            if (idEl) idEl.value = (opt && opt.dataset && opt.dataset.programId) ? opt.dataset.programId : '';
+            if (snapEl) snapEl.value = sel.value || '';
+            if (fyEl && opt && opt.dataset && opt.dataset.fiscalYear) fyEl.value = opt.dataset.fiscalYear;
+        }
+
+        function handleAdminWilayahOrDateChange() {
+            const catVal = document.getElementById('man-program-utama')?.value || '';
+            if (document.getElementById('man-program-id')) document.getElementById('man-program-id').value = '';
+            if (document.getElementById('man-program-name-snapshot')) document.getElementById('man-program-name-snapshot').value = '';
+            if (catVal) {
+                handleAdminProgramUtamaChange(catVal, '', '', { isEdit: false });
+            }
+        }
+
+        let _manProgReqSeq = 0;
+        async function handleAdminProgramUtamaChange(catVal, legacyPreserveName, legacyPreserveId, opts) {
             const selectSpesifik = document.getElementById('man-program-spesifik');
             if (!selectSpesifik) return;
-            selectSpesifik.innerHTML = '<option value="">-- Pilih Program Spesifik --</option>';
+            const isEdit = Boolean(opts && opts.isEdit);
+            const seq = ++_manProgReqSeq;
 
-            const map = getSpecificProgramsMap();
-            const progs = map[catVal] || [];
-            progs.forEach(p => {
+            // Reset selected program_id saat ganti wilayah / pilar / tahun
+            if (!isEdit) {
+                if (document.getElementById('man-program-id')) document.getElementById('man-program-id').value = '';
+                if (document.getElementById('man-program-name-snapshot')) document.getElementById('man-program-name-snapshot').value = '';
+            }
+
+            if (!catVal) {
+                selectSpesifik.innerHTML = '<option value="">-- Pilih Program Utama Terlebih Dahulu --</option>';
+                return;
+            }
+
+            const wilayah = document.getElementById('man-wilayah')?.value || 'Pangkalpinang';
+            const dateVal = document.getElementById('man-date')?.value || new Date().toISOString().slice(0, 10);
+
+            selectSpesifik.disabled = true;
+            selectSpesifik.innerHTML = '<option value="">Memuat program aktif dari Supabase...</option>';
+
+            if (!window.wizProgramAllocations || !window.wizProgramAllocations.fetchActiveDropdownPrograms) {
+                selectSpesifik.disabled = false;
+                selectSpesifik.innerHTML = '<option value="">-- Module program_allocations belum termuat --</option>';
+                return;
+            }
+
+            const res = await window.wizProgramAllocations.fetchActiveDropdownPrograms({
+                branch: wilayah,
+                pillar: catVal,
+                date: dateVal,
+                force: Boolean(opts && opts.force)
+            });
+
+            if (seq !== _manProgReqSeq) return; // Abaikan respons lama (race condition)
+            selectSpesifik.disabled = false;
+            if (document.getElementById('man-program-fiscal-year')) {
+                document.getElementById('man-program-fiscal-year').value = String(res.fiscalYear || '');
+            }
+
+            if (res.error) {
+                selectSpesifik.innerHTML = '<option value="">Gagal memuat program dari Supabase</option>';
+                console.error('[man-program-spesifik]', res.error);
+                return;
+            }
+
+            const rows = res.data || [];
+            selectSpesifik.innerHTML = '';
+
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = rows.length > 0
+                ? '-- Pilih Program Spesifik (' + res.branchCode + ' • ' + res.fiscalYear + ') --'
+                : '-- Belum ada program aktif (' + res.branchCode + ' • ' + res.fiscalYear + ') --';
+            selectSpesifik.appendChild(placeholder);
+
+            let matched = false;
+            rows.forEach(p => {
                 const opt = document.createElement('option');
-                opt.value = p;
-                opt.textContent = p;
+                opt.value = p.program_name;
+                opt.textContent = p.program_name;
+                opt.dataset.programId = p.id || '';
+                opt.dataset.fiscalYear = String(p.fiscal_year || res.fiscalYear || '');
+                if ((legacyPreserveId && p.id === legacyPreserveId) || (legacyPreserveName && p.program_name === legacyPreserveName)) {
+                    opt.selected = true;
+                    matched = true;
+                }
                 selectSpesifik.appendChild(opt);
             });
+
+            // Kompatibilitas transaksi historis 2026: pertahankan label lama dengan badge (Arsip/Lama) saat EDIT
+            if (legacyPreserveName && !matched && isEdit) {
+                const oldOpt = document.createElement('option');
+                oldOpt.value = legacyPreserveName;
+                oldOpt.textContent = legacyPreserveName + ' (Arsip/Lama)';
+                oldOpt.dataset.programId = legacyPreserveId || '';
+                oldOpt.dataset.fiscalYear = String(res.fiscalYear || '');
+                oldOpt.selected = true;
+                selectSpesifik.appendChild(oldOpt);
+            }
+
+            syncSelectedProgramMeta('man');
         }
 
         function updateAdminAllocationCalc() {
@@ -5425,7 +5526,7 @@
                 if (!editId && formEl) {
                     formEl.reset();
                     if (document.getElementById('man-referral-id')) document.getElementById('man-referral-id').value = '';
-                    if (document.getElementById('man-referral-rate')) document.getElementById('man-referral-rate').value = '6';
+                    if (document.getElementById('man-referral-rate')) document.getElementById('man-referral-rate').value = '10';
                     if (document.getElementById('man-additional-bonus')) document.getElementById('man-additional-bonus').value = '0';
                     if (typeof handleAdminTypeChange === 'function') handleAdminTypeChange('Infak Umum');
                 }
@@ -5490,15 +5591,19 @@
 
             if (d.type === 'Infak Terikat') {
                 document.getElementById('man-program-utama').value = d.programUtama || d.category || '';
-                handleAdminProgramUtamaChange(d.programUtama || d.category || '');
-                document.getElementById('man-program-spesifik').value = d.programSpesifik || d.program || '';
+                handleAdminProgramUtamaChange(
+                    d.programUtama || d.category || '',
+                    d.programNameSnapshot || d.programSpesifik || d.program || '',
+                    d.programId || d.program_id || '',
+                    { isEdit: true }
+                );
             }
 
             document.getElementById('man-amount').value = d.amount;
             document.getElementById('man-method').value = d.method;
             document.getElementById('man-notes').value = d.notes || '';
             if (document.getElementById('man-referral-id')) document.getElementById('man-referral-id').value = d.referralId || '';
-            if (document.getElementById('man-referral-rate')) document.getElementById('man-referral-rate').value = d.referralRate !== undefined ? d.referralRate : 6;
+            if (document.getElementById('man-referral-rate')) document.getElementById('man-referral-rate').value = d.referralRate !== undefined ? d.referralRate : 10;
             if (document.getElementById('man-additional-bonus')) document.getElementById('man-additional-bonus').value = d.additionalBonus || 0;
 
             document.querySelector(`input[name="man-status"][value="${d.status}"]`).checked = true;
@@ -5522,7 +5627,7 @@
                 const type = document.getElementById('man-type')?.value || 'Infak Umum';
 
                 const refId = document.getElementById('man-referral-id') ? document.getElementById('man-referral-id').value : '';
-                const refRate = document.getElementById('man-referral-rate') ? Number(document.getElementById('man-referral-rate').value) : 6;
+                const refRate = document.getElementById('man-referral-rate') ? Number(document.getElementById('man-referral-rate').value) : 10;
                 const addBonus = document.getElementById('man-additional-bonus') ? Number(document.getElementById('man-additional-bonus').value) : 0;
                 const amount = Number(document.getElementById('man-amount')?.value) || 0;
                 if (amount <= 0) {
@@ -5558,6 +5663,9 @@
                     type,
                     programUtama: progUtama,
                     programSpesifik: progSpesifik,
+                    programId: type === 'Infak Terikat' ? (document.getElementById('man-program-id')?.value || null) : null,
+                    programNameSnapshot: type === 'Infak Terikat' ? (document.getElementById('man-program-name-snapshot')?.value || progSpesifik || null) : null,
+                    fiscalYear: Number(document.getElementById('man-program-fiscal-year')?.value) || (manDateVal ? Number(manDateVal.slice(0, 4)) : new Date().getFullYear()),
                     amount,
                     method: document.getElementById('man-method')?.value || 'Transfer Bank',
                     status: document.querySelector('input[name="man-status"]:checked')?.value || 'verified',
@@ -5654,7 +5762,7 @@
                 if (d.referralId) {
                     const refObj = wizStore.referrals.getById(d.referralId);
                     const refName = refObj ? refObj.name : 'Mitra Penghimpunan';
-                    const rate = d.referralRate !== undefined ? d.referralRate : 6;
+                    const rate = d.referralRate !== undefined ? d.referralRate : 10;
                     const fee = d.referralFee !== undefined ? d.referralFee : Math.round(d.amount * (rate / 100));
                     const bonus = d.additionalBonus || 0;
                     refInfoHtml = `
@@ -6942,14 +7050,24 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             return result;
         }
 
-        function populateDisbursementPrograms(selectedVal) {
+        let _disbProgReqSeq = 0;
+        async function populateDisbursementPrograms(selectedVal, opts) {
             window.populateDisbProgramSelect = populateDisbursementPrograms;
             const select = document.getElementById('disb-program');
             const pillarSelect = document.getElementById('disb-pillar');
             if (!select || !pillarSelect) return;
 
+            const isEdit = Boolean(opts && opts.isEdit);
+            const selectedId = (opts && opts.programId) || '';
             const selectedPillar = pillarSelect.value;
             const activeWilayah = document.getElementById('disb-wilayah') ? document.getElementById('disb-wilayah').value : 'Pangkalpinang';
+            const dateVal = document.getElementById('disb-date')?.value || new Date().toISOString().slice(0, 10);
+            const seq = ++_disbProgReqSeq;
+
+            if (!isEdit) {
+                if (document.getElementById('disb-program-id')) document.getElementById('disb-program-id').value = '';
+                if (document.getElementById('disb-program-name-snapshot')) document.getElementById('disb-program-name-snapshot').value = '';
+            }
 
             if (!selectedPillar) {
                 select.innerHTML = '<option value="">-- Pilih Program Utama (Pilar) Terlebih Dahulu --</option>';
@@ -6959,31 +7077,92 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                 return;
             }
 
-            select.disabled = false;
-            const programs = getSpecificProgramsForPillar(selectedPillar, activeWilayah);
+            select.disabled = true;
+            select.innerHTML = '<option value="">Memuat program aktif dari Supabase...</option>';
 
-            let html = '<option value="">-- Pilih Program Spesifik (Target Penyaluran) --</option>';
-            programs.forEach(p => {
-                html += `<option value="${escapeHtml(p.title)}">${escapeHtml(p.title)}</option>`;
+            if (!window.wizProgramAllocations || !window.wizProgramAllocations.fetchActiveDropdownPrograms) {
+                select.disabled = false;
+                select.innerHTML = '<option value="">-- Module program_allocations belum termuat --</option>';
+                return;
+            }
+
+            const res = await window.wizProgramAllocations.fetchActiveDropdownPrograms({
+                branch: activeWilayah,
+                pillar: selectedPillar,
+                date: dateVal,
+                force: Boolean(opts && opts.force)
             });
 
-            select.innerHTML = html;
-            if (selectedVal) {
-                select.value = selectedVal;
-                handleDisbProgramSelect(selectedVal);
+            if (seq !== _disbProgReqSeq) return;
+            select.disabled = false;
+            if (document.getElementById('disb-program-fiscal-year')) {
+                document.getElementById('disb-program-fiscal-year').value = String(res.fiscalYear || '');
+            }
+
+            if (res.error) {
+                select.innerHTML = '<option value="">Gagal memuat program dari Supabase</option>';
+                console.error('[disb-program]', res.error);
+                return;
+            }
+
+            const rows = res.data || [];
+            select.innerHTML = '';
+            const ph = document.createElement('option');
+            ph.value = '';
+            ph.textContent = rows.length > 0
+                ? '-- Pilih Program Spesifik (' + res.branchCode + ' • ' + res.fiscalYear + ') --'
+                : '-- Belum ada program aktif (' + res.branchCode + ' • ' + res.fiscalYear + ') --';
+            select.appendChild(ph);
+
+            let matched = false;
+            rows.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.program_name;
+                opt.textContent = p.program_name;
+                opt.dataset.programId = p.id || '';
+                opt.dataset.fiscalYear = String(p.fiscal_year || res.fiscalYear || '');
+                if ((selectedId && p.id === selectedId) || (selectedVal && p.program_name === selectedVal)) {
+                    opt.selected = true;
+                    matched = true;
+                }
+                select.appendChild(opt);
+            });
+
+            // Pertahankan nama lama dengan badge (Arsip/Lama) hanya saat EDIT transaksi historis
+            if (selectedVal && !matched && isEdit) {
+                const oldOpt = document.createElement('option');
+                oldOpt.value = selectedVal;
+                oldOpt.textContent = selectedVal + ' (Arsip/Lama)';
+                oldOpt.dataset.programId = selectedId || '';
+                oldOpt.dataset.fiscalYear = String(res.fiscalYear || '');
+                oldOpt.selected = true;
+                select.appendChild(oldOpt);
+            }
+
+            syncSelectedProgramMeta('disb');
+            if (select.value) {
+                handleDisbProgramSelect(select.value);
             }
         }
 
         function handleDisbWilayahChange(wilayah) {
             const pillarSelect = document.getElementById('disb-pillar');
-            const currentProg = document.getElementById('disb-program')?.value || '';
+            if (document.getElementById('disb-program-id')) document.getElementById('disb-program-id').value = '';
+            if (document.getElementById('disb-program-name-snapshot')) document.getElementById('disb-program-name-snapshot').value = '';
             if (pillarSelect && pillarSelect.value) {
-                populateDisbursementPrograms(currentProg);
+                populateDisbursementPrograms('', { isEdit: false });
             }
-            if (currentProg) {
-                handleDisbProgramSelect(currentProg);
-            }
+            handleDisbProgramSelect('');
             updateDisbursementCalculations();
+        }
+
+        function handleDisbDateChange(dateVal) {
+            const pillarSelect = document.getElementById('disb-pillar');
+            if (document.getElementById('disb-program-id')) document.getElementById('disb-program-id').value = '';
+            if (document.getElementById('disb-program-name-snapshot')) document.getElementById('disb-program-name-snapshot').value = '';
+            if (pillarSelect && pillarSelect.value) {
+                populateDisbursementPrograms('', { isEdit: false });
+            }
         }
 
         function handleDisbPillarChange(pillar) {
@@ -7009,6 +7188,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
         }
 
         function handleDisbProgramSelect(progTitle) {
+            syncSelectedProgramMeta('disb');
             const infoContainer = document.getElementById('disb-prog-info-container');
             const detectedText = document.getElementById('disb-detected-pillar-text');
             const saldoText = document.getElementById('disb-prog-saldo-text');
@@ -7462,6 +7642,9 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                     pillar: pillar,
                     kategori_pilar: kategoriPilar,
                     program: progTitle,
+                    programId: document.getElementById('disb-program-id')?.value || null,
+                    programNameSnapshot: document.getElementById('disb-program-name-snapshot')?.value || progTitle,
+                    fiscalYear: Number(document.getElementById('disb-program-fiscal-year')?.value) || (disbDateVal ? Number(disbDateVal.slice(0, 4)) : new Date().getFullYear()),
                     amount: calc.mainAmount,
                     amountFromProgram: calc.mainAmount,
                     amountFromSubsidi: 0,
@@ -7556,7 +7739,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             if (document.getElementById('disb-pillar')) {
                 document.getElementById('disb-pillar').value = item.pillar || '';
             }
-            populateDisbursementPrograms(item.program);
+            populateDisbursementPrograms(item.programNameSnapshot || item.program, { isEdit: true, programId: item.programId || item.program_id || '' });
 
             if (document.getElementById('disb-program')) {
                 document.getElementById('disb-program').value = item.program;
@@ -11288,7 +11471,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                         </thead>
                         <tbody class="divide-y divide-outline-variant/20">
                             ${ref.donations.map(d => {
-                                const rate = d.referralRate !== undefined ? d.referralRate : 6;
+                                const rate = d.referralRate !== undefined ? d.referralRate : 10;
                                 const fee = d.referralFee !== undefined ? d.referralFee : Math.round(d.amount * (rate / 100));
                                 const bonus = d.additionalBonus || 0;
                                 return `

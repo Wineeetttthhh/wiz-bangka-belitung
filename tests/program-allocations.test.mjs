@@ -5,6 +5,9 @@ import '../public/assets/js/program-allocations-engine.js';
 
 const {
     PARENT_PROGRAMS,
+    normalizeProgramBranchCode,
+    mapPillarAliasToParentKey,
+    extractFiscalYearFromDate,
     filterAllocatableSubPrograms,
     summarizeParentSubPrograms,
     allocateParentAmountToSubPrograms
@@ -92,4 +95,22 @@ test('PARENT_PROGRAMS mencakup tepat 7 Program Utama sesuai spesifikasi', () => 
         PARENT_PROGRAMS.map((p) => p.key),
         ['DAKWAH', 'PENDIDIKAN', 'SOSIAL', 'EKONOMI', 'KESEHATAN', 'OPERASIONAL', 'SAVING']
     );
+});
+
+test('mapPillarAliasToParentKey & normalizeProgramBranchCode memetakan seluruh alias konsisten', () => {
+    assert.equal(mapPillarAliasToParentKey('Berkah Hidayah (Dakwah & Pembinaan)'), 'DAKWAH');
+    assert.equal(mapPillarAliasToParentKey('BERKAH_HIDAYAH'), 'DAKWAH');
+    assert.equal(mapPillarAliasToParentKey('DAKWAH'), 'DAKWAH');
+    assert.equal(mapPillarAliasToParentKey('Berkah Juara'), 'PENDIDIKAN');
+    assert.equal(mapPillarAliasToParentKey('BERKAH_PEDULI'), 'SOSIAL');
+    assert.equal(mapPillarAliasToParentKey('Berkah Mandiri'), 'EKONOMI');
+    assert.equal(mapPillarAliasToParentKey('Berkah Sehat'), 'KESEHATAN');
+    assert.equal(mapPillarAliasToParentKey('Operasional Lembaga'), 'OPERASIONAL');
+    assert.equal(mapPillarAliasToParentKey('Dana Saving'), 'SAVING');
+
+    assert.equal(normalizeProgramBranchCode('Pangkalpinang'), 'PKP');
+    assert.equal(normalizeProgramBranchCode('PKP'), 'PKP');
+    assert.equal(normalizeProgramBranchCode('Sungailiat'), 'SUNGAILIAT');
+    assert.equal(extractFiscalYearFromDate('2026-12-19'), 2026);
+    assert.equal(extractFiscalYearFromDate('2027-01-05T10:00:00Z'), 2027);
 });

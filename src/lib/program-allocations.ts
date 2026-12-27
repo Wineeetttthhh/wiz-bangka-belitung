@@ -103,6 +103,46 @@ export interface ParentPercentageSummary {
 }
 
 /**
+ * Normalisasi nama wilayah UI menjadi branch_code database ('PKP' | 'SUNGAILIAT').
+ */
+export function normalizeProgramBranchCode(wilayah?: string | null): ProgramBranchCode {
+    const raw = String(wilayah ?? '').trim().toLowerCase();
+    if (raw.includes('sungailiat') || raw === 'sgl') return 'SUNGAILIAT';
+    return 'PKP';
+}
+
+/**
+ * Mapping konsisten seluruh alias pilar/program utama ke `parent_key`
+ * pada tabel `public.program_allocations`.
+ */
+export function mapPillarAliasToParentKey(alias?: string | null): ProgramParentKey | null {
+    const raw = String(alias ?? '').trim().toLowerCase();
+    if (!raw) return null;
+    if (raw.includes('hidayah') || raw.includes('dakwah')) return 'DAKWAH';
+    if (raw.includes('juara') || raw.includes('pendidikan') || raw.includes('beasiswa')) return 'PENDIDIKAN';
+    if (raw.includes('peduli') || raw.includes('sosial') || raw.includes('kemanusiaan')) return 'SOSIAL';
+    if (raw.includes('mandiri') || raw.includes('ekonomi') || raw.includes('pemberdayaan')) return 'EKONOMI';
+    if (raw.includes('sehat') || raw.includes('kesehatan')) return 'KESEHATAN';
+    if (raw.includes('operasional') || raw.includes('operational')) return 'OPERASIONAL';
+    if (raw.includes('saving') || raw.includes('cadangan')) return 'SAVING';
+    return null;
+}
+
+/**
+ * Ekstrak fiscal_year dari string tanggal transaksi (YYYY-MM-DD / ISO).
+ * Default ke tahun aktif minimal 2027 jika kosong.
+ */
+export function extractFiscalYearFromDate(dateValue?: string | Date | null): number {
+    if (dateValue instanceof Date && !Number.isNaN(dateValue.getTime())) {
+        return dateValue.getFullYear();
+    }
+    const str = String(dateValue ?? '').trim();
+    const m = str.match(/^(\d{4})/);
+    if (m) return Number(m[1]);
+    return Math.max(new Date().getFullYear(), 2027);
+}
+
+/**
  * Filter hanya program yang sah menerima alokasi dana baru:
  * `is_active === true && status === 'ACTIVE' && percentage > 0`.
  */
