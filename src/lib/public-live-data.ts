@@ -87,7 +87,7 @@ const PARENT_TO_PILLAR: Record<string, string> = {
 };
 
 const PARENT_DEFAULT_IMAGES: Record<string, string> = {
-    DAKWAH: '/assets/images/pembangunan-markaz-dakwah.png',
+    DAKWAH: '/assets/images/default-program-wiz.jpg',
     PENDIDIKAN: '/assets/images/beasiswa-pendidikan-juara.png',
     SOSIAL: '/assets/images/sedekah-beras-dhuafa.png',
     EKONOMI: '/assets/images/modal-usaha-dhuafa.png',
@@ -129,22 +129,38 @@ function findLegacyMeta(cleanName: string, parentKey: string) {
         const mNorm = m.title.toLowerCase().replace(/[^a-z0-9]/g, '');
         return mNorm === norm || (norm.length > 5 && mNorm.includes(norm)) || (mNorm.length > 5 && norm.includes(mNorm));
     });
+
+    // Aturan foto Dakwah: hanya Pembangunan Markaz & Tebar Qur'an Nusantara yang pakai foto khusus;
+    // selain itu gunakan foto default / logo WIZ Babel.
+    const isMarkaz = norm.includes('markaz');
+    const isTebarQuran = norm.includes('tebarquran');
+    let dakwahOverrideImg: string | null = null;
+    if (parentKey === 'DAKWAH') {
+        if (isMarkaz) {
+            dakwahOverrideImg = '/assets/images/pembangunan-markaz-dakwah.png';
+        } else if (isTebarQuran) {
+            dakwahOverrideImg = '/assets/images/tebar-quran-nusantara.png';
+        } else {
+            dakwahOverrideImg = '/assets/images/logo-wiz-babel.png';
+        }
+    }
+
     if (exact) {
         return {
-            imageUrl: exact.image_url || exact.imageUrl || PARENT_DEFAULT_IMAGES[parentKey] || '/assets/images/default-program-wiz.jpg',
+            imageUrl: dakwahOverrideImg || exact.image_url || exact.imageUrl || PARENT_DEFAULT_IMAGES[parentKey] || '/assets/images/default-program-wiz.jpg',
             description: exact.description,
             fullDescription: exact.fullDescription || exact.description,
             target: exact.target || 25000000,
-            location: exact.location || 'Kepulauan Bangka Belitung',
+            location: 'Bangka Belitung',
             beneficiaries: exact.beneficiaries || 'Mustahik & Dhuafa Bangka Belitung',
         };
     }
     return {
-        imageUrl: PARENT_DEFAULT_IMAGES[parentKey] || '/assets/images/default-program-wiz.jpg',
+        imageUrl: dakwahOverrideImg || PARENT_DEFAULT_IMAGES[parentKey] || '/assets/images/default-program-wiz.jpg',
         description: `Program resmi ${cleanName} Wahdah Inspirasi Zakat (WIZ) Bangka Belitung.`,
         fullDescription: `Program penyaluran resmi ${cleanName} WIZ Bangka Belitung untuk kemaslahatan umat secara transparan dan amanah.`,
         target: 25000000,
-        location: 'Kepulauan Bangka Belitung',
+        location: 'Bangka Belitung',
         beneficiaries: 'Mustahik & Dhuafa Bangka Belitung',
     };
 }
@@ -339,7 +355,7 @@ export async function fetchBranchProgramsByYear(
                     fullDescription: meta.fullDescription,
                     imageUrl: meta.imageUrl,
                     image_url: meta.imageUrl,
-                    location: branchCode === 'SUNGAILIAT' ? 'Sungailiat, Kab. Bangka' : 'Pangkalpinang, Bangka Belitung',
+                    location: 'Bangka Belitung',
                     beneficiaries: meta.beneficiaries,
                     featured: prioritySet.has(cleanName.toLowerCase()),
                     urgent: cleanName.toLowerCase() === 'pembangunan markaz',

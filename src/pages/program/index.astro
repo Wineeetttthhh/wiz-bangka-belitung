@@ -33,7 +33,7 @@ const branchLabel = activeBranch === 'SUNGAILIAT' ? 'Sungailiat' : 'Pangkalpinan
 ---
 
 <BaseLayout
-    title={`Daftar Program ${activeYear} (${branchLabel}) - WIZ Bangka Belitung`}
+    title={`Daftar Program ${activeYear} - WIZ Bangka Belitung`}
     description={`Daftar resmi program aktif, persentase alokasi Infak Umum, dan transparansi penyaluran WIZ Bangka Belitung tahun ${activeYear}.`}
     image="/assets/images/foto-utama-wiz.jpg"
 >
@@ -47,21 +47,13 @@ const branchLabel = activeBranch === 'SUNGAILIAT' ? 'Sungailiat' : 'Pangkalpinan
                 Salurkan niat baik Anda melalui berbagai program resmi WIZ Bangka Belitung yang dikelola secara amanah, transparan, dan profesional.
             </p>
 
-            <!-- Switcher Wilayah & Tahun Anggaran -->
+            <!-- Switcher Tahun Anggaran -->
             <div class="flex flex-wrap items-center justify-center gap-3 mb-lg">
                 <div class="inline-flex p-1 bg-white rounded-2xl border border-outline-variant shadow-xs text-xs sm:text-sm font-bold">
-                    <a href={`/program?branch=PKP&year=${activeYear}`} class={`px-4 py-2 rounded-xl transition-all ${activeBranch === 'PKP' ? 'bg-primary text-on-primary shadow-xs' : 'text-on-surface-variant hover:text-primary'}`}>
-                        Pangkalpinang (PKP)
-                    </a>
-                    <a href={`/program?branch=SUNGAILIAT&year=${activeYear}`} class={`px-4 py-2 rounded-xl transition-all ${activeBranch === 'SUNGAILIAT' ? 'bg-primary text-on-primary shadow-xs' : 'text-on-surface-variant hover:text-primary'}`}>
-                        Sungailiat
-                    </a>
-                </div>
-                <div class="inline-flex p-1 bg-white rounded-2xl border border-outline-variant shadow-xs text-xs sm:text-sm font-bold">
-                    <a href={`/program?branch=${activeBranch}&year=2027`} class={`px-4 py-2 rounded-xl transition-all ${activeYear === 2027 ? 'bg-emerald-700 text-white shadow-xs' : 'text-on-surface-variant hover:text-emerald-700'}`}>
+                    <a href="/program?year=2027" class={`px-4 py-2 rounded-xl transition-all ${activeYear === 2027 ? 'bg-emerald-700 text-white shadow-xs' : 'text-on-surface-variant hover:text-emerald-700'}`}>
                         2027 (Aktif)
                     </a>
-                    <a href={`/program?branch=${activeBranch}&year=2026`} class={`px-4 py-2 rounded-xl transition-all ${activeYear === 2026 ? 'bg-slate-700 text-white shadow-xs' : 'text-on-surface-variant hover:text-slate-700'}`}>
+                    <a href="/program?year=2026" class={`px-4 py-2 rounded-xl transition-all ${activeYear === 2026 ? 'bg-slate-700 text-white shadow-xs' : 'text-on-surface-variant hover:text-slate-700'}`}>
                         2026 (Arsip)
                     </a>
                 </div>
@@ -92,7 +84,7 @@ const branchLabel = activeBranch === 'SUNGAILIAT' ? 'Sungailiat' : 'Pangkalpinan
             <div class="max-w-container-max mx-auto px-margin-mobile md:px-lg pt-md">
                 <div class="p-4 rounded-2xl border border-amber-300 bg-amber-50 text-amber-950 text-sm font-semibold flex items-center gap-2">
                     <span class="material-symbols-outlined text-amber-700">inventory_2</span>
-                    <span>Anda sedang melihat <strong>Arsip Tahun {activeYear} ({branchLabel})</strong>. Program arsip tidak lagi menerima donasi baru.</span>
+                    <span>Anda sedang melihat <strong>Arsip Tahun {activeYear}</strong>. Program arsip tidak lagi menerima donasi baru.</span>
                 </div>
             </div>
         )}
@@ -122,8 +114,8 @@ const branchLabel = activeBranch === 'SUNGAILIAT' ? 'Sungailiat' : 'Pangkalpinan
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
                         {list.map((program) => (
                             <article class="program-card bg-surface rounded-xl overflow-hidden shadow-ambient-1 hover:shadow-ambient-2 transition-all duration-300 border border-surface-variant flex flex-col h-full" data-category={sec.catKey} data-title={program.title}>
-                                <div class="relative overflow-hidden aspect-[4/3] bg-slate-100">
-                                    <img class="w-full h-full object-cover transition-transform duration-500 hover:scale-105" src={program.imageUrl || '/assets/images/default-program-wiz.jpg'} onerror="this.onerror=null; this.src='/assets/images/default-program-wiz.jpg';" alt={program.title}/>
+                                <div class={`relative overflow-hidden aspect-[4/3] ${program.imageUrl.includes('logo-wiz-babel') ? 'bg-white flex items-center justify-center p-8' : 'bg-slate-100'}`}>
+                                    <img class={program.imageUrl.includes('logo-wiz-babel') ? 'w-44 h-auto object-contain' : 'w-full h-full object-cover transition-transform duration-500 hover:scale-105'} src={program.imageUrl || '/assets/images/logo-wiz-babel.png'} onerror="this.onerror=null; this.src='/assets/images/logo-wiz-babel.png'; this.className='w-44 h-auto object-contain';" alt={program.title}/>
                                     <span class={`absolute top-sm left-sm ${sec.badge} text-white font-caption text-caption px-sm py-xs rounded-full font-semibold`}>
                                         {sec.title}
                                     </span>
@@ -132,16 +124,10 @@ const branchLabel = activeBranch === 'SUNGAILIAT' ? 'Sungailiat' : 'Pangkalpinan
                                     </span>
                                 </div>
                                 <div class="p-lg flex flex-col flex-grow">
-                                    <h3 class="font-headline-md text-lg text-on-surface mb-1 font-bold leading-snug">{program.title}</h3>
-                                    <div class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md w-fit mb-2 border border-emerald-200">
-                                        <span class="material-symbols-outlined text-xs">pin_drop</span>
-                                        <span>{branchLabel}</span>
-                                        <span>&bull;</span>
-                                        <span>Porsi {sec.subtitle.split(' ')[0]}: {program.allocationPercentage}%</span>
-                                    </div>
+                                    <h3 class="font-headline-md text-lg text-on-surface mb-2 font-bold leading-snug">{program.title}</h3>
                                     <p class="font-body-md text-sm text-on-surface-variant mb-md flex-grow line-clamp-3">{program.description}</p>
                                     <div class="mt-auto flex items-center gap-2 pt-sm border-t border-slate-100">
-                                        <a href={`/donasi?type=Infak%20Terikat&wilayah=${encodeURIComponent(branchLabel)}&pillar=${encodeURIComponent(program.parentKey)}&program=${encodeURIComponent(program.slug)}`} class="flex-1 block bg-secondary-container text-on-secondary font-label-md text-label-md py-sm rounded-lg hover:bg-secondary transition-colors text-center shadow-sm font-bold">
+                                        <a href={`/donasi?type=Infak%20Terikat&pillar=${encodeURIComponent(program.parentKey)}&program=${encodeURIComponent(program.slug)}`} class="flex-1 block bg-secondary-container text-on-secondary font-label-md text-label-md py-sm rounded-lg hover:bg-secondary transition-colors text-center shadow-sm font-bold">
                                             Donasi Sekarang
                                         </a>
                                         <button type="button" class="program-card-share-btn inline-flex items-center justify-center p-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 transition-colors shrink-0 shadow-xs cursor-pointer" data-slug={program.slug} data-title={program.title} data-pillar={program.pillar} data-image={program.imageUrl || '/assets/images/default-program-wiz.jpg'} data-desc={program.description} title="Bagikan Link Program">
