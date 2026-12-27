@@ -4207,36 +4207,68 @@
         });
 
         // ─── KPI Cards Render ────────────────────────────
-        function renderKPI(containerId, overrideWilayah) {
+        function renderKPI(containerId, overrideWilayah, rpcSummary) {
             const activeWilayah = overrideWilayah || getEffectiveWilayah();
-            const stats = wizStore.finance.getOverviewStats(activeWilayah);
             const fmt = fmtCompact;
             const container = document.getElementById(containerId);
             if (!container) return;
 
+            let stats = wizStore.finance.getOverviewStats(activeWilayah);
+            let scopeLabel = activeWilayah !== 'Semua' ? '(' + activeWilayah + ')' : '(Konsolidasi)';
+
+            if (rpcSummary && !rpcSummary.error) {
+                const b = (wizStore.baselines && typeof wizStore.baselines.get === 'function') ? wizStore.baselines.get() : {};
+                let baseMasuk = 0, baseSalur = 0, baseDonatur = 0;
+                if (activeWilayah && activeWilayah !== 'Semua') {
+                    const bw = (b.wilayah && b.wilayah[activeWilayah]) ? b.wilayah[activeWilayah] : {};
+                    baseMasuk = Number(bw.baseMasuk) || 0;
+                    baseSalur = Number(bw.baseTersalurkan) || 0;
+                    baseDonatur = Number(bw.baseDonatur) || 0;
+                } else {
+                    baseMasuk = Number(b.baseMasuk) || 0;
+                    baseSalur = Number(b.baseTersalurkan) || 0;
+                    baseDonatur = Number(b.baseDonatur) || 0;
+                }
+                const totalMasuk = baseMasuk + Number(rpcSummary.total_donations || 0);
+                const totalTersalurkan = baseSalur + Number(rpcSummary.total_disbursed || 0);
+                const uniqueDonors = rpcSummary.unique_donor_count !== undefined
+                    ? Number(rpcSummary.unique_donor_count || 0)
+                    : Number(rpcSummary.donor_count || 0);
+                stats = {
+                    totalMasuk,
+                    totalTersalurkan,
+                    saldo: totalMasuk - totalTersalurkan,
+                    totalDonatur: baseDonatur + uniqueDonors
+                };
+                const yr = Number(rpcSummary.fiscal_year || 2027);
+                const yrLabel = yr <= 2026 ? 'Arsip ' + yr : 'Tahun ' + yr;
+                scopeLabel = '(' + yrLabel + ' • ' + (activeWilayah !== 'Semua' ? activeWilayah : 'Konsolidasi') + ')';
+            }
+
+            const fmtVal = rpcSummary ? fmtIdrExact : fmt;
             container.innerHTML = `
             <div class="bg-surface-container-lowest rounded-xl p-md shadow-sm border border-outline-variant/20">
                 <div class="flex justify-between items-start mb-sm">
                     <p class="font-label-md text-label-md text-on-surface-variant font-medium">Total Dana Masuk</p>
                     <div class="w-8 h-8 rounded-lg bg-primary-container/20 flex items-center justify-center text-primary-container"><span class="material-symbols-outlined size-[18px]">payments</span></div>
                 </div>
-                <h2 class="font-headline-md text-headline-md text-on-surface font-bold">${fmt(stats.totalMasuk)}</h2>
-                <p class="font-caption text-caption text-primary font-semibold mt-sm">Data Terverifikasi ${activeWilayah !== 'Semua' ? '(' + activeWilayah + ')' : '(Konsolidasi)'}</p>
+                <h2 class="font-headline-md text-headline-md text-on-surface font-bold">${fmtVal(stats.totalMasuk)}</h2>
+                <p class="font-caption text-caption text-primary font-semibold mt-sm">Data Terverifikasi ${scopeLabel}</p>
             </div>
             <div class="bg-surface-container-lowest rounded-xl p-md shadow-sm border border-outline-variant/20">
                 <div class="flex justify-between items-start mb-sm">
                     <p class="font-label-md text-label-md text-on-surface-variant font-medium">Total Dana Tersalurkan</p>
                     <div class="w-8 h-8 rounded-lg bg-tertiary-container/20 flex items-center justify-center text-tertiary-container"><span class="material-symbols-outlined size-[18px]">outbound</span></div>
                 </div>
-                <h2 class="font-headline-md text-headline-md text-on-surface font-bold">${fmt(stats.totalTersalurkan)}</h2>
-                <p class="font-caption text-caption text-tertiary-container font-semibold mt-sm">Penyaluran Aktif ${activeWilayah !== 'Semua' ? '(' + activeWilayah + ')' : '(Konsolidasi)'}</p>
+                <h2 class="font-headline-md text-headline-md text-on-surface font-bold">${fmtVal(stats.totalTersalurkan)}</h2>
+                <p class="font-caption text-caption text-tertiary-container font-semibold mt-sm">Penyaluran Aktif ${scopeLabel}</p>
             </div>
             <div class="bg-surface-container-lowest rounded-xl p-md shadow-sm border border-outline-variant/20">
                 <div class="flex justify-between items-start mb-sm">
                     <p class="font-label-md text-label-md text-on-surface-variant font-medium">Saldo Sisa Dana</p>
                     <div class="w-8 h-8 rounded-lg bg-secondary-container/20 flex items-center justify-center text-secondary-container"><span class="material-symbols-outlined size-[18px]">account_balance</span></div>
                 </div>
-                <h2 class="font-headline-md text-headline-md text-on-surface font-bold">${fmt(stats.saldo)}</h2>
+                <h2 class="font-headline-md text-headline-md text-on-surface font-bold">${fmtVal(stats.saldo)}</h2>
                 <p class="font-caption text-caption text-on-surface-variant mt-sm font-semibold">Realtime (Masuk - Salur)</p>
             </div>
             <div class="bg-surface-container-lowest rounded-xl p-md shadow-sm border border-outline-variant/20">
@@ -4245,7 +4277,7 @@
                     <div class="w-8 h-8 rounded-lg bg-primary-container/20 flex items-center justify-center text-primary-container"><span class="material-symbols-outlined size-[18px]">group</span></div>
                 </div>
                 <h2 class="font-headline-md text-headline-md text-on-surface font-bold">${stats.totalDonatur.toLocaleString('id-ID')}</h2>
-                <p class="font-caption text-caption text-primary font-semibold mt-sm">Donatur Terverifikasi ${activeWilayah !== 'Semua' ? '(' + activeWilayah + ')' : '(Konsolidasi)'}</p>
+                <p class="font-caption text-caption text-primary font-semibold mt-sm">Donatur Terverifikasi ${scopeLabel}</p>
             </div>`;
         }
 
@@ -11223,42 +11255,272 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             return 'Semua';
         }
 
-        function renderBeneficiariesReport() {
+        function fmtIdrExact(n) {
+            const val = Math.round(Number(n) || 0);
+            return (val < 0 ? '-Rp ' : 'Rp ') + Math.abs(val).toLocaleString('id-ID');
+        }
+
+        let _finRpcReqSeq = 0;
+        let _finActiveRpcSummary = null;
+        let _finActiveRpcYear = 2027;
+        let _finActiveRpcWilayah = 'Semua';
+        const _selectedAccMonthByYear = {};
+
+        function mapFinanceWilayahToBranch(wilayah) {
+            const w = String(wilayah || '').trim().toLowerCase();
+            if (!w || w === 'semua' || w === 'all' || w === 'konsolidasi') return null;
+            if (w.includes('sungailiat') || w === 'sgl') return 'SUNGAILIAT';
+            return 'PKP';
+        }
+
+        function getSelectedAccMonthIdx(year, summary) {
+            if (typeof _selectedAccMonthByYear[year] === 'number') {
+                return _selectedAccMonthByYear[year];
+            }
+            const list = (summary && Array.isArray(summary.monthly_accountability)) ? summary.monthly_accountability : [];
+            const firstActiveIdx = list.findIndex(m =>
+                (Number(m.funds_in) || 0) > 0 ||
+                (Number(m.funds_out) || 0) > 0 ||
+                (Number(m.beneficiaries_count) || 0) > 0
+            );
+            const now = new Date();
+            let chosen = 0;
+            if (firstActiveIdx >= 0) {
+                chosen = firstActiveIdx;
+            } else if (year === now.getFullYear()) {
+                chosen = now.getMonth();
+            }
+            _selectedAccMonthByYear[year] = chosen;
+            return chosen;
+        }
+
+        function buildMonthlyAccountabilityHtml(summary, year, wilayah, selectedIdx) {
+            const monthNamesFull = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            const wilLabel = (!wilayah || wilayah === 'Semua') ? 'Konsolidasi' : wilayah;
+
+            if (!summary || !Array.isArray(summary.monthly_accountability) || summary.monthly_accountability.length === 0) {
+                return '<div class="rounded-xl border border-amber-300 bg-amber-50 p-md text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+                    '<div><strong class="block font-bold">Ringkasan Bulanan (Akuntabilitas &amp; Acuan Media) belum tersedia dari RPC.</strong>' +
+                    '<span>Jalankan migrasi <code>supabase/migrations/20261227_monthly_accountability_summary.sql</code> di Supabase SQL Editor agar 5 metrik bulanan aktif.</span></div>' +
+                    '<button type="button" onclick="renderBeneficiariesReport(true)" class="px-3 py-1.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-xs cursor-pointer shrink-0">Muat Ulang</button>' +
+                '</div>';
+            }
+
+            const idx = Math.max(0, Math.min(11, Number(selectedIdx) || 0));
+            const row = summary.monthly_accountability[idx] || {
+                month: year + '-' + String(idx + 1).padStart(2, '0'),
+                donors_count: 0,
+                funds_in: 0,
+                funds_out: 0,
+                remaining_balance: 0,
+                beneficiaries_count: 0,
+                activities_count: 0
+            };
+
+            const donorsCount = Number(row.donors_count) || 0;
+            const fundsIn = Number(row.funds_in) || 0;
+            const fundsOut = Number(row.funds_out) || 0;
+            const remBal = Number(row.remaining_balance !== undefined ? row.remaining_balance : (fundsIn - fundsOut)) || 0;
+            const benCount = Number(row.beneficiaries_count) || 0;
+            const actCount = Number(row.activities_count) || 0;
+            const monthTitle = (monthNamesFull[idx] || row.month) + ' ' + year;
+
+            const remCardClass = remBal < 0
+                ? 'bg-rose-50/70 border-rose-200 text-rose-900'
+                : (remBal > 0 ? 'bg-emerald-50/60 border-emerald-200 text-emerald-950' : 'bg-surface border-outline-variant/25 text-on-surface');
+            const remValueClass = remBal < 0 ? 'text-rose-800' : (remBal > 0 ? 'text-emerald-900' : 'text-on-surface');
+
+            const pre = summary.pre_year_opening || null;
+            const hasPre = pre && (
+                (Number(pre.funds_in) || 0) > 0 ||
+                (Number(pre.funds_out) || 0) > 0 ||
+                (Number(pre.beneficiaries_count) || 0) > 0 ||
+                (Number(pre.donors_count) || 0) > 0
+            );
+
+            let preNoteHtml = '';
+            if (hasPre) {
+                const dateRange = (pre.earliest_date && pre.latest_date)
+                    ? (pre.earliest_date === pre.latest_date ? pre.earliest_date : (pre.earliest_date + ' s.d. ' + pre.latest_date))
+                    : ('Pra-' + year + '-01-01');
+                const preBenText = (Number(pre.beneficiaries_count) || 0) > 0
+                    ? (' &bull; Penerima: <strong>' + Number(pre.beneficiaries_count).toLocaleString('id-ID') + '</strong> (' + Number(pre.activities_count || 0) + ' giat)')
+                    : '';
+                preNoteHtml =
+                    '<div class="mt-3 rounded-lg border border-amber-200/90 bg-amber-50/60 px-3 py-2 text-[11px] text-amber-950 leading-relaxed flex items-start gap-2">' +
+                        '<span class="material-symbols-outlined text-[15px] text-amber-700 shrink-0 mt-0.5">info</span>' +
+                        '<div><strong>Catatan Pembukaan Buku Pra-Januari ' + year + ' (' + escapeHtml(dateRange) + '):</strong> ' +
+                            Number(pre.donors_count || 0).toLocaleString('id-ID') + ' donatur &bull; ' +
+                            'Dana Masuk <strong>' + fmtIdrExact(pre.funds_in || 0) + '</strong> &bull; ' +
+                            'Dana Keluar <strong>' + fmtIdrExact(pre.funds_out || 0) + '</strong> &bull; ' +
+                            'Sisa <strong>' + fmtIdrExact(pre.remaining_balance || 0) + '</strong>' + preBenText + '. ' +
+                            '<span class="text-amber-800/90">Dipisahkan agar angka JAN–DES tetap murni transaksi bulan kalender.</span>' +
+                        '</div>' +
+                    '</div>';
+            }
+
+            return (
+                '<div class="rounded-xl border border-primary/20 bg-surface-container-low/50 p-md space-y-3">' +
+                    '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant/20 pb-2.5">' +
+                        '<div>' +
+                            '<h4 class="text-sm font-bold text-on-surface flex items-center gap-1.5">' +
+                                '<span class="material-symbols-outlined text-[18px] text-primary">fact_check</span>' +
+                                '<span>Ringkasan Bulanan (Akuntabilitas &amp; Acuan Media)</span>' +
+                            '</h4>' +
+                            '<p class="text-[11px] text-on-surface-variant mt-0.5">Klik bulan pada grid JAN–DES di atas untuk menampilkan 5 angka inti bulan terkait.</p>' +
+                        '</div>' +
+                        '<div class="flex items-center gap-1.5 flex-wrap">' +
+                            '<span class="px-2.5 py-1 rounded-full bg-primary text-on-primary text-[11px] font-bold whitespace-nowrap">' + escapeHtml(monthTitle) + '</span>' +
+                            '<span class="px-2.5 py-1 rounded-full bg-surface border border-outline-variant/40 text-on-surface-variant text-[11px] font-bold whitespace-nowrap">' + escapeHtml(wilLabel) + '</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">' +
+                        '<div class="rounded-xl border border-outline-variant/25 bg-surface p-3 shadow-2xs min-w-0">' +
+                            '<div class="text-[11px] font-semibold text-on-surface-variant">Jumlah Donatur</div>' +
+                            '<div class="text-lg font-black text-on-surface mt-1 tabular-nums">' + donorsCount.toLocaleString('id-ID') + '</div>' +
+                            '<div class="text-[10px] text-on-surface-variant mt-0.5">Donatur unik terverifikasi</div>' +
+                        '</div>' +
+                        '<div class="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3 shadow-2xs min-w-0">' +
+                            '<div class="text-[11px] font-semibold text-emerald-800">Dana Masuk</div>' +
+                            '<div class="text-base sm:text-lg font-black text-emerald-950 mt-1 font-mono tabular-nums break-words">' + fmtIdrExact(fundsIn) + '</div>' +
+                            '<div class="text-[10px] text-emerald-800/80 mt-0.5">Donasi terverifikasi bulan ini</div>' +
+                        '</div>' +
+                        '<div class="rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 shadow-2xs min-w-0">' +
+                            '<div class="text-[11px] font-semibold text-amber-800">Dana Keluar / Tersalurkan</div>' +
+                            '<div class="text-base sm:text-lg font-black text-amber-950 mt-1 font-mono tabular-nums break-words">' + fmtIdrExact(fundsOut) + '</div>' +
+                            '<div class="text-[10px] text-amber-800/80 mt-0.5">Seluruh penyaluran bulan ini</div>' +
+                        '</div>' +
+                        '<div class="rounded-xl border p-3 shadow-2xs min-w-0 ' + remCardClass + '">' +
+                            '<div class="text-[11px] font-semibold opacity-90">Sisa Dana Bulan Ini</div>' +
+                            '<div class="text-base sm:text-lg font-black mt-1 font-mono tabular-nums break-words ' + remValueClass + '">' + fmtIdrExact(remBal) + '</div>' +
+                            '<div class="text-[10px] opacity-80 mt-0.5">Masuk &minus; Keluar (bukan saldo awal/carryover)</div>' +
+                        '</div>' +
+                        '<div class="rounded-xl border border-blue-200/80 bg-blue-50/50 p-3 shadow-2xs min-w-0">' +
+                            '<div class="text-[11px] font-semibold text-blue-800">Penerima Manfaat</div>' +
+                            '<div class="text-lg font-black text-blue-950 mt-1 tabular-nums">' + benCount.toLocaleString('id-ID') + '</div>' +
+                            '<div class="text-[10px] text-blue-800/80 mt-0.5">' + actCount.toLocaleString('id-ID') + ' kegiatan / giat terdata</div>' +
+                        '</div>' +
+                    '</div>' +
+                    preNoteHtml +
+                '</div>'
+            );
+        }
+
+        function updateMonthGridActiveState(selectedIdx) {
+            const buttons = document.querySelectorAll('#beneficiaries-months-grid button[data-month-idx]');
+            buttons.forEach(btn => {
+                const idx = Number(btn.getAttribute('data-month-idx'));
+                const isActive = idx === selectedIdx;
+                const hasAny = btn.getAttribute('data-has-activity') === '1';
+                btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                if (isActive) {
+                    btn.className = 'p-2.5 rounded-xl border-2 border-primary bg-primary/10 ring-2 ring-primary/20 text-center transition-all cursor-pointer shadow-xs relative';
+                } else if (hasAny) {
+                    btn.className = 'p-2.5 rounded-xl border border-emerald-300 bg-emerald-50/70 hover:border-primary/60 text-center transition-all cursor-pointer relative';
+                } else {
+                    btn.className = 'p-2.5 rounded-xl border border-outline-variant/20 bg-surface hover:border-primary/40 text-center transition-all cursor-pointer relative';
+                }
+            });
+        }
+
+        function selectAccountabilityMonth(idx) {
+            const cleanIdx = Math.max(0, Math.min(11, Number(idx) || 0));
+            _selectedAccMonthByYear[_finActiveRpcYear] = cleanIdx;
+            updateMonthGridActiveState(cleanIdx);
+            const panel = document.getElementById('monthly-accountability-panel');
+            if (panel) {
+                panel.innerHTML = buildMonthlyAccountabilityHtml(_finActiveRpcSummary, _finActiveRpcYear, _finActiveRpcWilayah, cleanIdx);
+            }
+        }
+
+        async function renderBeneficiariesReport(forceRefresh) {
             const box = document.getElementById('beneficiaries-report-container');
-            if (!box || !window.wizStore || !wizStore.disbursements || !wizStore.disbursements.getBeneficiariesReport) return;
+            if (!box) return;
 
             const year = Number(document.getElementById('beneficiaries-report-year')?.value || Math.max(new Date().getFullYear(), 2027));
             const wilayah = typeof getFinanceEffectiveWilayah === 'function' ? getFinanceEffectiveWilayah() : 'Semua';
-            const rep = wizStore.disbursements.getBeneficiariesReport(wilayah, year);
-            const fmt = fmtCompact;
+            const branchCode = mapFinanceWilayahToBranch(wilayah);
+            const reqSeq = ++_finRpcReqSeq;
 
-            const unitBadges = Object.entries(rep.byUnit || {}).map(([u, cnt]) =>
+            if (!window.wizSupabase || typeof window.wizSupabase.rpc !== 'function') {
+                box.innerHTML = '<div class="rounded-xl border border-rose-200 bg-rose-50 p-md text-xs font-semibold text-rose-800">Gagal memuat laporan: klien RPC Supabase (<code>wizSupabase.rpc</code>) belum tersedia.</div>';
+                return;
+            }
+
+            const rpcRes = await window.wizSupabase.rpc('public_impact_summary', {
+                p_fiscal_year: year,
+                p_branch_code: branchCode
+            });
+            if (reqSeq !== _finRpcReqSeq) return; // Abaikan respons lama (race condition)
+
+            if (!rpcRes || rpcRes.error || !rpcRes.data) {
+                const errMsg = (rpcRes && rpcRes.error) ? String(rpcRes.error) : 'Respons RPC kosong';
+                console.error('[Finance] public_impact_summary RPC error:', errMsg);
+                box.innerHTML = '<div class="rounded-xl border border-rose-200 bg-rose-50 p-md text-xs text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+                    '<div><strong class="block font-bold">Gagal memuat agregat bulanan &amp; penerima manfaat dari Supabase.</strong><span>' + escapeHtml(errMsg) + '</span></div>' +
+                    '<button type="button" onclick="renderBeneficiariesReport(true)" class="px-3 py-1.5 rounded-lg bg-rose-200 hover:bg-rose-300 text-rose-950 font-bold text-xs cursor-pointer shrink-0">Coba Lagi</button>' +
+                '</div>';
+                return;
+            }
+
+            const summary = rpcRes.data;
+            _finActiveRpcSummary = summary;
+            _finActiveRpcYear = year;
+            _finActiveRpcWilayah = wilayah;
+
+            // Sinkronkan 4 kartu atas dengan hasil RPC yang sama (single source of truth)
+            if (typeof renderKPI === 'function') {
+                renderKPI('finance-kpi-grid', wilayah, summary);
+            }
+
+            const totalBeneficiaries = Number(summary.total_beneficiaries) || 0;
+            const totalActivities = Number(summary.activity_count) || 0;
+            const unitBadges = Object.entries(summary.by_unit || {}).map(([u, cnt]) =>
                 '<span class="px-2.5 py-1 rounded-full bg-white border border-emerald-200 text-emerald-900 text-xs font-bold">' + Number(cnt).toLocaleString('id-ID') + ' ' + escapeHtml(u) + '</span>'
             ).join(' ');
 
+            const selectedIdx = getSelectedAccMonthIdx(year, summary);
             const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            const monthCards = rep.byMonth.map((m, idx) => {
-                const hasVal = m.beneficiaries > 0;
-                return '<div class="p-2.5 rounded-xl border ' + (hasVal ? 'bg-emerald-50/70 border-emerald-300' : 'bg-surface border-outline-variant/20') + ' text-center">' +
-                    '<div class="text-[10px] font-bold text-on-surface-variant uppercase">' + (monthNames[idx] || m.month) + '</div>' +
-                    '<div class="text-sm font-black ' + (hasVal ? 'text-emerald-800' : 'text-slate-400') + '">' + m.beneficiaries.toLocaleString('id-ID') + '</div>' +
-                    '<div class="text-[9px] text-on-surface-variant">' + m.activities + ' giat</div>' +
-                '</div>';
+            const accRows = Array.isArray(summary.monthly_accountability) ? summary.monthly_accountability : [];
+            const benRows = Array.isArray(summary.by_month) ? summary.by_month : [];
+
+            const monthCards = monthNames.map((label, idx) => {
+                const aRow = accRows[idx] || {};
+                const bRow = benRows[idx] || {};
+                const ben = Number(aRow.beneficiaries_count !== undefined ? aRow.beneficiaries_count : (bRow.beneficiaries || 0)) || 0;
+                const act = Number(aRow.activities_count !== undefined ? aRow.activities_count : (bRow.activities || 0)) || 0;
+                const hasCash = (Number(aRow.funds_in) || 0) > 0 || (Number(aRow.funds_out) || 0) > 0;
+                const hasAny = ben > 0 || hasCash;
+                const isSelected = idx === selectedIdx;
+                const cls = isSelected
+                    ? 'p-2.5 rounded-xl border-2 border-primary bg-primary/10 ring-2 ring-primary/20 text-center transition-all cursor-pointer shadow-xs relative'
+                    : (hasAny
+                        ? 'p-2.5 rounded-xl border border-emerald-300 bg-emerald-50/70 hover:border-primary/60 text-center transition-all cursor-pointer relative'
+                        : 'p-2.5 rounded-xl border border-outline-variant/20 bg-surface hover:border-primary/40 text-center transition-all cursor-pointer relative');
+                return '<button type="button" data-month-idx="' + idx + '" data-has-activity="' + (hasAny ? '1' : '0') + '" aria-pressed="' + (isSelected ? 'true' : 'false') + '" onclick="selectAccountabilityMonth(' + idx + ')" class="' + cls + '">' +
+                    (hasCash ? '<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-600" title="Ada transaksi kas bulan ini"></span>' : '') +
+                    '<div class="text-[10px] font-bold text-on-surface-variant uppercase">' + label + '</div>' +
+                    '<div class="text-sm font-black ' + (ben > 0 ? 'text-emerald-800' : 'text-slate-400') + '">' + ben.toLocaleString('id-ID') + '</div>' +
+                    '<div class="text-[9px] text-on-surface-variant">' + act + ' giat</div>' +
+                '</button>';
             }).join('');
 
-            const progRows = rep.byProgram.length === 0
+            const byProgram = Array.isArray(summary.by_program) ? summary.by_program : [];
+            const progRows = byProgram.length === 0
                 ? '<p class="text-xs text-on-surface-variant italic">Belum ada catatan penerima manfaat untuk tahun ' + year + (wilayah !== 'Semua' ? ' (' + wilayah + ')' : '') + '.</p>'
                 : '<table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-outline-variant/30 bg-surface-container-low text-on-surface-variant"><th class="p-2">Program</th><th class="p-2 text-center">Kegiatan</th><th class="p-2 text-right">Penerima Manfaat</th><th class="p-2 text-right">Dana Disalurkan</th></tr></thead><tbody class="divide-y divide-outline-variant/20">' +
-                  rep.byProgram.map(p => '<tr><td class="p-2 font-semibold">' + escapeHtml(p.program) + '</td><td class="p-2 text-center">' + p.activities + 'x</td><td class="p-2 text-right font-bold text-emerald-800">' + p.beneficiaries.toLocaleString('id-ID') + ' ' + escapeHtml(p.unit) + '</td><td class="p-2 text-right font-mono">' + fmt(p.amount) + '</td></tr>').join('') +
+                  byProgram.map(p => '<tr><td class="p-2 font-semibold">' + escapeHtml(p.program) + '</td><td class="p-2 text-center">' + Number(p.activities || 0) + 'x</td><td class="p-2 text-right font-bold text-emerald-800">' + Number(p.beneficiaries || 0).toLocaleString('id-ID') + ' ' + escapeHtml(p.unit || 'Jiwa') + '</td><td class="p-2 text-right font-mono">' + fmtIdrExact(p.amount || 0) + '</td></tr>').join('') +
                   '</tbody></table>';
 
+            const yrBadge = year <= 2026 ? ' (Arsip)' : '';
             box.innerHTML =
                 '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-sm p-md rounded-xl bg-emerald-50 border border-emerald-200">' +
-                    '<div><div class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Total Penerima Manfaat Tahun ' + year + ' (' + (wilayah === 'Semua' ? 'Konsolidasi' : wilayah) + ')</div>' +
-                    '<div class="text-2xl font-black text-emerald-950">' + rep.totalBeneficiaries.toLocaleString('id-ID') + ' <span class="text-sm font-semibold text-emerald-800">dari ' + rep.totalActivities + ' kegiatan</span></div></div>' +
+                    '<div><div class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">Total Penerima Manfaat Tahun ' + year + yrBadge + ' (' + (wilayah === 'Semua' ? 'Konsolidasi' : wilayah) + ')</div>' +
+                    '<div class="text-2xl font-black text-emerald-950">' + totalBeneficiaries.toLocaleString('id-ID') + ' <span class="text-sm font-semibold text-emerald-800">dari ' + totalActivities.toLocaleString('id-ID') + ' kegiatan</span></div></div>' +
                     '<div class="flex flex-wrap gap-1.5">' + (unitBadges || '<span class="text-xs text-emerald-700/70 italic">Belum ada satuan tercatat</span>') + '</div>' +
                 '</div>' +
-                '<div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2">' + monthCards + '</div>' +
+                '<div id="beneficiaries-months-grid" class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2">' + monthCards + '</div>' +
+                '<div id="monthly-accountability-panel">' + buildMonthlyAccountabilityHtml(summary, year, wilayah, selectedIdx) + '</div>' +
                 '<div class="overflow-x-auto">' + progRows + '</div>';
         }
 
@@ -11276,8 +11538,10 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                 activeBadge.textContent = (filterWilayah === 'Semua') ? 'Konsolidasi (Semua Cabang)' : 'Wilayah: ' + filterWilayah;
             }
 
-            // Render Finance KPI Grid for specific region
-            renderKPI('finance-kpi-grid', filterWilayah);
+            // Render Finance KPI Grid for specific region (uses cached RPC summary immediately if matching, then refreshed by renderBeneficiariesReport)
+            const currentYear = Number(document.getElementById('beneficiaries-report-year')?.value || Math.max(new Date().getFullYear(), 2027));
+            const cachedRpc = (_finActiveRpcSummary && _finActiveRpcYear === currentYear && _finActiveRpcWilayah === filterWilayah) ? _finActiveRpcSummary : null;
+            renderKPI('finance-kpi-grid', filterWilayah, cachedRpc);
             if (typeof renderBeneficiariesReport === 'function') renderBeneficiariesReport();
 
             const container = document.getElementById('finance-breakdown-container');

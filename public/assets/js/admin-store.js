@@ -2663,6 +2663,8 @@
                             isRecurringDonor: isRecurring,
                             notes: (d.notes || '-').replace(/\[Meta:[^\]]*\]/g, '').trim() || '-',
                             status: d.status || 'pending',
+                            fiscalYear: d.fiscal_year || d.fiscalYear || null,
+                            fiscal_year: d.fiscal_year || d.fiscalYear || null,
                             tanggalTransaksi: d.tanggal_transaksi || d.tanggalTransaksi || d.created_at || d.createdAt || new Date().toISOString(),
                             tanggal_transaksi: d.tanggal_transaksi || d.tanggalTransaksi || d.created_at || d.createdAt || new Date().toISOString(),
                             verifiedAt: d.verified_at || (d.status === 'verified' ? (d.updated_at || d.created_at) : null),
