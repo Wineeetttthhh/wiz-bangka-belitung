@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PublicProgramCard from '../components/cards/PublicProgramCard.astro';
-import { fetchLivePublicStats, fetchLiveActivePrograms, formatIdrCompact } from '../lib/public-live-data';
+import { fetchLivePublicStats, fetchLiveActivePrograms, formatIdr } from '../lib/public-live-data';
 
 Astro.response.headers.set('Cache-Control', 'no-store, must-revalidate');
 
@@ -74,7 +74,7 @@ const homePillarLabel: Record<string, string> = {
                     <span class="material-symbols-outlined text-xl sm:text-2xl">volunteer_activism</span>
                 </div>
                 <div class="min-w-0">
-                    <span id="home-stat-salur" class="text-lg sm:text-2xl font-black text-slate-900 block leading-tight truncate">{formatIdrCompact(liveStats.totalDisbursedIdr)}</span>
+                    <span id="home-stat-salur" class="text-lg sm:text-2xl font-black text-slate-900 block leading-tight truncate">{formatIdr(liveStats.totalDisbursedIdr)}</span>
                     <span class="text-xs font-bold text-slate-700 block">Dana Tersalurkan</span>
                     <span class="text-[10px] text-slate-500 block">Tahun Buku 2027</span>
                 </div>
@@ -1142,12 +1142,7 @@ const homePillarLabel: Record<string, string> = {
         async function renderHomeLiveImpactStats() {
             if (_homeImpactFetching) return;
             _homeImpactFetching = true;
-            const fmtCompact = (n) => {
-                const val = Number(n) || 0;
-                if (val >= 1000000000) return 'Rp ' + (val / 1000000000).toFixed(1).replace('.', ',') + ' M';
-                if (val >= 1000000) return 'Rp ' + (val / 1000000).toFixed(1).replace('.', ',') + ' Jt';
-                return 'Rp ' + Math.round(val).toLocaleString('id-ID');
-            };
+            const fmtIdr = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
             const elSalur = document.getElementById('home-stat-salur');
             const elBen = document.getElementById('home-stat-beneficiaries');
             const elAct = document.getElementById('home-stat-activities');
@@ -1194,7 +1189,7 @@ const homePillarLabel: Record<string, string> = {
                 }
 
                 if (errBox) errBox.classList.add('hidden');
-                if (elSalur) elSalur.textContent = fmtCompact(d.total_disbursed || 0);
+                if (elSalur) elSalur.textContent = fmtIdr(d.total_disbursed || 0);
                 if (elBen) elBen.textContent = Number(d.total_beneficiaries || 0).toLocaleString('id-ID');
                 if (elAct) elAct.textContent = Number(d.activity_count || 0) + ' Kegiatan Terdata';
             } catch (err) {

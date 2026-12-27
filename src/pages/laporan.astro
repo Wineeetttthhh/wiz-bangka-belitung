@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { fetchBranchProgramsByYear, fetchPublicImpactSummary, formatIdrCompact } from '../lib/public-live-data';
+import { fetchBranchProgramsByYear, fetchPublicImpactSummary, formatIdr } from '../lib/public-live-data';
 
 Astro.response.headers.set('Cache-Control', 'no-store, must-revalidate');
 
@@ -59,7 +59,7 @@ const nonActivePrograms = [...pkp2027, ...sgl2027].filter((p) => p.status !== 'A
                     <span class="font-label-md text-xs sm:text-sm font-bold">Total Tersalurkan</span>
                 </div>
                 <div class="font-bold text-on-surface text-lg sm:text-xl md:text-2xl tracking-tight truncate min-w-0 w-full" id="pub-total-salur" title="Total Tersalurkan">
-                    {initialImpact2027.error ? 'Error' : formatIdrCompact(initialImpact2027.total_disbursed)}
+                    {initialImpact2027.error ? 'Error' : formatIdr(initialImpact2027.total_disbursed)}
                 </div>
                 <span class="font-caption text-[11px] sm:text-caption text-on-surface-variant">Telah disalurkan ke penerima</span>
             </div>
@@ -256,11 +256,8 @@ const nonActivePrograms = [...pkp2027, ...sgl2027].filter((p) => p.status !== 'A
             renderPublicReport();
         }
 
-        function formatCompactClient(n) {
-            const val = Number(n) || 0;
-            if (val >= 1000000000) return 'Rp ' + (val / 1000000000).toFixed(1).replace('.', ',') + ' M';
-            if (val >= 1000000) return 'Rp ' + (val / 1000000).toFixed(1).replace('.', ',') + ' Jt';
-            return 'Rp ' + Math.round(val).toLocaleString('id-ID');
+        function formatIdrClient(n) {
+            return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
         }
 
         function mapWilayahToBranchParam(w) {
@@ -321,7 +318,7 @@ const nonActivePrograms = [...pkp2027, ...sgl2027].filter((p) => p.status !== 'A
                 }
 
                 if (errBox) errBox.classList.add('hidden');
-                if (elSalur) elSalur.textContent = formatCompactClient(rep.total_disbursed || 0);
+                if (elSalur) elSalur.textContent = formatIdrClient(rep.total_disbursed || 0);
                 if (elBen) elBen.textContent = Number(rep.total_beneficiaries || 0).toLocaleString('id-ID');
                 if (elAct) elAct.textContent = `${Number(rep.activity_count || 0)} kegiatan terdata (2027)`;
 
@@ -363,7 +360,7 @@ const nonActivePrograms = [...pkp2027, ...sgl2027].filter((p) => p.status !== 'A
                                     <td class="p-2.5 font-semibold">${p.program}</td>
                                     <td class="p-2.5 text-center">${Number(p.activities || 0)}x</td>
                                     <td class="p-2.5 text-right font-bold text-emerald-800">${Number(p.beneficiaries || 0).toLocaleString('id-ID')} ${p.unit || 'Jiwa'}</td>
-                                    <td class="p-2.5 text-right font-mono">${formatCompactClient(p.amount || 0)}</td>
+                                    <td class="p-2.5 text-right font-mono">${formatIdrClient(p.amount || 0)}</td>
                                 </tr>`).join('')}
                             </tbody>
                         </table>`;
