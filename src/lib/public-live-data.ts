@@ -141,22 +141,26 @@ function findLegacyMeta(cleanName: string, parentKey: string) {
 
     // Aturan foto Dakwah: hanya Pembangunan Markaz & Tebar Qur'an Nusantara yang pakai foto khusus;
     // selain itu gunakan foto default / logo WIZ Babel.
+    // Buka Puasa Sunnah Senin Kamis juga memakai logo WIZ Babel.
     const isMarkaz = norm.includes('markaz');
     const isTebarQuran = norm.includes('tebarquran');
-    let dakwahOverrideImg: string | null = null;
+    const isBukaPuasaSunnah = norm.includes('bukapuasasunnah') || norm.includes('seninkamis');
+    let overrideImg: string | null = null;
     if (parentKey === 'DAKWAH') {
         if (isMarkaz) {
-            dakwahOverrideImg = '/assets/images/pembangunan-markaz-dakwah.png';
+            overrideImg = '/assets/images/pembangunan-markaz-dakwah.png';
         } else if (isTebarQuran) {
-            dakwahOverrideImg = '/assets/images/tebar-quran-nusantara.png';
+            overrideImg = '/assets/images/tebar-quran-nusantara.png';
         } else {
-            dakwahOverrideImg = '/assets/images/logo-wiz-babel.png';
+            overrideImg = '/assets/images/logo-wiz-babel.png';
         }
+    } else if (isBukaPuasaSunnah) {
+        overrideImg = '/assets/images/logo-wiz-babel.png';
     }
 
     if (exact) {
         return {
-            imageUrl: dakwahOverrideImg || exact.image_url || exact.imageUrl || PARENT_DEFAULT_IMAGES[parentKey] || '/assets/images/default-program-wiz.jpg',
+            imageUrl: overrideImg || exact.image_url || exact.imageUrl || PARENT_DEFAULT_IMAGES[parentKey] || '/assets/images/default-program-wiz.jpg',
             description: exact.description,
             fullDescription: exact.fullDescription || exact.description,
             target: exact.target || 25000000,
@@ -165,7 +169,7 @@ function findLegacyMeta(cleanName: string, parentKey: string) {
         };
     }
     return {
-        imageUrl: dakwahOverrideImg || PARENT_DEFAULT_IMAGES[parentKey] || '/assets/images/default-program-wiz.jpg',
+        imageUrl: overrideImg || PARENT_DEFAULT_IMAGES[parentKey] || '/assets/images/default-program-wiz.jpg',
         description: `Program resmi ${cleanName} Wahdah Inspirasi Zakat (WIZ) Bangka Belitung.`,
         fullDescription: `Program penyaluran resmi ${cleanName} WIZ Bangka Belitung untuk kemaslahatan umat secara transparan dan amanah.`,
         target: 25000000,
