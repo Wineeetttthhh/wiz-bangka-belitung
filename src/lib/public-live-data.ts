@@ -17,6 +17,36 @@ export interface PublicLiveStats {
     activeProgramsCount: number;
     activeMitraCount: number;
     fiscalYear: number;
+    error?: string | null;
+}
+
+export interface PublicImpactMonthRow {
+    month: string;
+    activities: number;
+    beneficiaries: number;
+    amount: number;
+}
+
+export interface PublicImpactProgramRow {
+    program: string;
+    unit: string;
+    activities: number;
+    beneficiaries: number;
+    amount: number;
+}
+
+export interface PublicImpactSummary {
+    fiscal_year: number;
+    branch_code: PublicBranchFilter;
+    total_beneficiaries: number;
+    activity_count: number;
+    total_disbursed: number;
+    total_donations: number;
+    donor_count: number;
+    by_unit: Record<string, number>;
+    by_month: PublicImpactMonthRow[];
+    by_program: PublicImpactProgramRow[];
+    error?: string | null;
 }
 
 export interface LiveAllocationItem {
@@ -255,64 +285,89 @@ export async function fetchActiveRuleForBranch(
     };
 }
 
-export async function fetchLivePublicStats(fiscalYear = 2027): Promise<PublicLiveStats> {
-    try {
-        const [donRes, disbRes, progRes, refRes] = await Promise.all([
-            supabase.from('donations').select('amount,status').eq('status', 'verified'),
-            supabase.from('disbursements').select('amount,beneficiaries_count'),
-            supabase
-                .from('program_allocations')
-                .select('program_name,parent_key,status,is_active')
-                .eq('fiscal_year', fiscalYear)
-                .eq('is_active', true)
-                .eq('status', 'ACTIVE'),
-            supabase.from('referrals').select('id,status').eq('status', 'active'),
-        ]);
+export async function fetchPublicImpactSummary(
+    fiscalYear = 2027,
+    branchFilter: PublicBranchFilter = 'ALL'
+): Promise<PublicImpactSummary> {
+    const pBranch = branchFilter === 'ALL' ? null : branchFilter;
+    const { data, error } = await supabase.rpc('public_impact_summary', {
+        p_fiscal_year: fiscalYear,
+        p_branch_code: pBranch,
+    });
 
-        const totalDonationsIdr = Array.isArray(donRes.data)
-            ? donRes.data.reduce((s, r) => s + (Number(r.amount) || 0), 0)
-            : 0;
-        const totalDisbursedIdr = Array.isArray(disbRes.data)
-            ? disbRes.data.reduce((s, r) => s + (Number(r.amount) || 0), 0)
-            : 0;
-        const totalBeneficiaries = Array.isArray(disbRes.data)
-            ? disbRes.data.reduce((s, r) => s + Math.max(0, Number(r.beneficiaries_count) || 0), 0)
-            : 0;
-        const totalActivities = Array.isArray(disbRes.data)
-            ? disbRes.data.filter((r) => (Number(r.beneficiaries_count) || 0) > 0).length
-            : 0;
-
-        const uniqueActivePrograms = new Set<string>();
-        if (Array.isArray(progRes.data)) {
-            progRes.data.forEach((p) => {
-                if (p.parent_key === 'OPERASIONAL' || p.parent_key === 'SAVING') return;
-                const clean = stripIu(p.program_name).toLowerCase();
-                if (clean) uniqueActivePrograms.add(clean);
-            });
-        }
-
-        const activeMitraCount = Array.isArray(refRes.data) ? refRes.data.length : 0;
-
+    if (error) {
+        console.error('[public-live-data] public_impact_summary RPC error:', error.message || error);
         return {
-            totalDisbursedIdr,
-            totalDonationsIdr,
-            totalBeneficiaries,
-            totalActivities,
-            activeProgramsCount: uniqueActivePrograms.size,
-            activeMitraCount,
-            fiscalYear,
-        };
-    } catch {
-        return {
-            totalDisbursedIdr: 0,
-            totalDonationsIdr: 0,
-            totalBeneficiaries: 0,
-            totalActivities: 0,
-            activeProgramsCount: 0,
-            activeMitraCount: 0,
-            fiscalYear,
+            fiscal_year: fiscalYear,
+            branch_code: branchFilter,
+            total_beneficiaries: 0,
+            activity_count: 0,
+            total_disbursed: 0,
+            total_donations: 0,
+            donor_count: 0,
+            by_unit: {},
+            by_month: [],
+            by_program: [],
+            error: error.message || 'Gagal memuat agregat dampak publik dari Supabase.',
         };
     }
+
+    const row = (data && typeof data === 'object' ? data : {}) as Record<string, any>;
+    return {
+        fiscal_year: Number(row.fiscal_year) || fiscalYear,
+        branch_code: (row.branch_code as PublicBranchFilter) || branchFilter,
+        total_beneficiaries: Number(row.total_beneficiaries) || 0,
+        activity_count: Number(row.activity_count) || 0,
+        total_disbursed: Number(row.total_disbursed) || 0,
+        total_donations: Number(row.total_donations) || 0,
+        donor_count: Number(row.donor_count) || 0,
+        by_unit: (row.by_unit && typeof row.by_unit === 'object') ? row.by_unit : {},
+        by_month: Array.isArray(row.by_month) ? row.by_month : [],
+        by_program: Array.isArray(row.by_program) ? row.by_program : [],
+        error: null,
+    };
+}
+
+export async function fetchLivePublicStats(fiscalYear = 2027): Promise<PublicLiveStats> {
+    const [impact, progRes, refRes] = await Promise.all([
+        fetchPublicImpactSummary(fiscalYear, 'ALL'),
+        supabase
+            .from('program_allocations')
+            .select('program_name,parent_key,status,is_active')
+            .eq('fiscal_year', fiscalYear)
+            .eq('is_active', true)
+            .eq('status', 'ACTIVE'),
+        supabase.from('referrals').select('id,status').eq('status', 'active'),
+    ]);
+
+    if (progRes.error) {
+        console.error('[public-live-data] program_allocations query error:', progRes.error.message);
+    }
+    if (refRes.error) {
+        console.error('[public-live-data] referrals query error:', refRes.error.message);
+    }
+
+    const uniqueActivePrograms = new Set<string>();
+    if (Array.isArray(progRes.data)) {
+        progRes.data.forEach((p) => {
+            if (p.parent_key === 'OPERASIONAL' || p.parent_key === 'SAVING') return;
+            const clean = stripIu(p.program_name).toLowerCase();
+            if (clean) uniqueActivePrograms.add(clean);
+        });
+    }
+
+    const activeMitraCount = Array.isArray(refRes.data) ? refRes.data.length : 0;
+
+    return {
+        totalDisbursedIdr: impact.total_disbursed,
+        totalDonationsIdr: impact.total_donations,
+        totalBeneficiaries: impact.total_beneficiaries,
+        totalActivities: impact.activity_count,
+        activeProgramsCount: uniqueActivePrograms.size,
+        activeMitraCount,
+        fiscalYear,
+        error: impact.error || progRes.error?.message || refRes.error?.message || null,
+    };
 }
 
 /**

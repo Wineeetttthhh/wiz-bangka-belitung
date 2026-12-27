@@ -2355,6 +2355,14 @@
             }
 
             broadcastSync();
+            try {
+                if (typeof fetch === 'function' && typeof window !== 'undefined' && window.location && window.location.origin) {
+                    const ts = Date.now();
+                    fetch('/api/public-impact?year=2027&branch=ALL&_t=' + ts, { cache: 'no-store' }).catch(() => {});
+                    fetch('/?_t=' + ts, { cache: 'no-store' }).catch(() => {});
+                    fetch('/laporan?_t=' + ts, { cache: 'no-store' }).catch(() => {});
+                }
+            } catch (e) {}
             window.dispatchEvent(new CustomEvent('wiz-sync-complete'));
             return { status: 'success', report };
         } catch (e) {

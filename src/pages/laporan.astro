@@ -1,12 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { fetchBranchProgramsByYear } from '../lib/public-live-data';
+import { fetchBranchProgramsByYear, fetchPublicImpactSummary, formatIdrCompact } from '../lib/public-live-data';
 
 Astro.response.headers.set('Cache-Control', 'no-store, must-revalidate');
 
-const [pkp2027, sgl2027] = await Promise.all([
+const [pkp2027, sgl2027, initialImpact2027] = await Promise.all([
     fetchBranchProgramsByYear(2027, 'PKP'),
     fetchBranchProgramsByYear(2027, 'SUNGAILIAT'),
+    fetchPublicImpactSummary(2027, 'ALL'),
 ]);
 const nonActivePrograms = [...pkp2027, ...sgl2027].filter((p) => p.status !== 'ACTIVE');
 ---
@@ -34,6 +35,12 @@ const nonActivePrograms = [...pkp2027, ...sgl2027].filter((p) => p.status !== 'A
         </section>
 
         <!-- Dashboard Metrics (Bento Grid) -->
+        {initialImpact2027.error && (
+            <div id="pub-impact-error-ssr" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">
+                Gagal memuat agregat dampak publik dari database: {initialImpact2027.error}
+            </div>
+        )}
+        <div id="pub-impact-error-client" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800"></div>
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-md">
             <div class="bg-surface-container-lowest p-md sm:p-lg rounded-xl shadow-level-1 border border-outline-variant/30 flex flex-col gap-xs hover:shadow-level-2 transition-all min-w-0 overflow-hidden">
                 <div class="flex items-center gap-xs sm:gap-sm text-primary">
@@ -52,7 +59,7 @@ const nonActivePrograms = [...pkp2027, ...sgl2027].filter((p) => p.status !== 'A
                     <span class="font-label-md text-xs sm:text-sm font-bold">Total Tersalurkan</span>
                 </div>
                 <div class="font-bold text-on-surface text-lg sm:text-xl md:text-2xl tracking-tight truncate min-w-0 w-full" id="pub-total-salur" title="Total Tersalurkan">
-                    <div class="h-7 w-28 bg-slate-200 animate-pulse rounded-lg mt-1"></div>
+                    {initialImpact2027.error ? 'Error' : formatIdrCompact(initialImpact2027.total_disbursed)}
                 </div>
                 <span class="font-caption text-[11px] sm:text-caption text-on-surface-variant">Telah disalurkan ke penerima</span>
             </div>
@@ -85,9 +92,9 @@ const nonActivePrograms = [...pkp2027, ...sgl2027].filter((p) => p.status !== 'A
                     <span class="font-label-md text-xs sm:text-sm font-bold">Penerima Manfaat</span>
                 </div>
                 <div class="font-bold text-emerald-950 text-lg sm:text-xl md:text-2xl tracking-tight truncate min-w-0 w-full" id="pub-total-beneficiaries" title="Total Penerima Manfaat">
-                    <div class="h-7 w-16 bg-emerald-100 animate-pulse rounded-lg mt-1"></div>
+                    {initialImpact2027.error ? 'Error' : initialImpact2027.total_beneficiaries.toLocaleString('id-ID')}
                 </div>
-                <span id="pub-total-activities" class="font-caption text-[11px] sm:text-caption text-emerald-800/80">0 kegiatan terdata (2027)</span>
+                <span id="pub-total-activities" class="font-caption text-[11px] sm:text-caption text-emerald-800/80">{initialImpact2027.activity_count} kegiatan terdata (2027)</span>
             </div>
         </section>
 
@@ -249,54 +256,75 @@ const nonActivePrograms = [...pkp2027, ...sgl2027].filter((p) => p.status !== 'A
             renderPublicReport();
         }
 
-        function renderPublicReport() {
-            if (!window.wizStore) return;
+        function formatCompactClient(n) {
+            const val = Number(n) || 0;
+            if (val >= 1000000000) return 'Rp ' + (val / 1000000000).toFixed(1).replace('.', ',') + ' M';
+            if (val >= 1000000) return 'Rp ' + (val / 1000000).toFixed(1).replace('.', ',') + ' Jt';
+            return 'Rp ' + Math.round(val).toLocaleString('id-ID');
+        }
 
-            const filterWilayah = document.getElementById('pub-filter-wilayah') ? document.getElementById('pub-filter-wilayah').value : 'Semua';
-            const stats = wizStore.finance.getOverviewStats(filterWilayah);
-            const fmt = wizStore.utils.formatRupiahCompact;
+        function mapWilayahToBranchParam(w) {
+            const s = String(w || '').toLowerCase();
+            if (s.includes('sungailiat')) return 'SUNGAILIAT';
+            if (s.includes('pangkalpinang')) return 'PKP';
+            return 'ALL';
+        }
 
-            const elMasuk = document.getElementById('pub-total-masuk');
+        async function refreshPublicImpactFromRpc(filterWilayah) {
+            const branchParam = mapWilayahToBranchParam(filterWilayah);
+            const errBox = document.getElementById('pub-impact-error-client');
             const elSalur = document.getElementById('pub-total-salur');
-            const elSaldo = document.getElementById('pub-saldo');
-            const elDonatur = document.getElementById('pub-donatur-count');
+            const elBen = document.getElementById('pub-total-beneficiaries');
+            const elAct = document.getElementById('pub-total-activities');
+            const unitBox = document.getElementById('pub-beneficiaries-units');
+            const mBox = document.getElementById('pub-beneficiaries-months');
+            const pBox = document.getElementById('pub-beneficiaries-programs');
 
-            if (elMasuk) elMasuk.textContent = fmt(stats.totalMasuk);
-            if (elSalur) elSalur.textContent = fmt(stats.totalTersalurkan);
-            if (elSaldo) elSaldo.textContent = fmt(stats.saldo);
-            if (elDonatur) elDonatur.textContent = stats.totalDonatur.toLocaleString('id-ID');
+            try {
+                const resp = await fetch('/api/public-impact?year=2027&branch=' + encodeURIComponent(branchParam) + '&_t=' + Date.now(), {
+                    cache: 'no-store'
+                });
+                const json = await resp.json();
+                if (!resp.ok || !json || !json.ok || !json.data) {
+                    const msg = (json && json.error) ? json.error : ('HTTP ' + resp.status);
+                    console.error('[Laporan] Gagal memuat public_impact_summary:', msg);
+                    if (errBox) {
+                        errBox.textContent = 'Gagal memuat data Penerima Manfaat & Penyaluran dari Supabase: ' + msg;
+                        errBox.classList.remove('hidden');
+                    }
+                    return;
+                }
 
-            // Render Publik Penerima Manfaat (Bulanan & Tahunan)
-            if (wizStore.disbursements && typeof wizStore.disbursements.getBeneficiariesReport === 'function') {
-                const rep = wizStore.disbursements.getBeneficiariesReport(filterWilayah, 2027);
-                const elBen = document.getElementById('pub-total-beneficiaries');
-                const elAct = document.getElementById('pub-total-activities');
-                if (elBen) elBen.textContent = rep.totalBeneficiaries.toLocaleString('id-ID');
-                if (elAct) elAct.textContent = `${rep.totalActivities} kegiatan terdata (2027)`;
+                if (errBox) errBox.classList.add('hidden');
+                const rep = json.data;
+                if (elSalur) elSalur.textContent = formatCompactClient(rep.total_disbursed || 0);
+                if (elBen) elBen.textContent = Number(rep.total_beneficiaries || 0).toLocaleString('id-ID');
+                if (elAct) elAct.textContent = `${Number(rep.activity_count || 0)} kegiatan terdata (2027)`;
 
-                const unitBox = document.getElementById('pub-beneficiaries-units');
                 if (unitBox) {
-                    unitBox.innerHTML = Object.entries(rep.byUnit || {}).map(([u, cnt]) =>
+                    unitBox.innerHTML = Object.entries(rep.by_unit || {}).map(([u, cnt]) =>
                         `<span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold">${Number(cnt).toLocaleString('id-ID')} ${u}</span>`
                     ).join('');
                 }
 
                 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-                const mBox = document.getElementById('pub-beneficiaries-months');
                 if (mBox) {
-                    mBox.innerHTML = rep.byMonth.map((m, idx) => {
-                        const hasVal = m.beneficiaries > 0;
+                    const months = Array.isArray(rep.by_month) ? rep.by_month : [];
+                    mBox.innerHTML = months.map((m, idx) => {
+                        const ben = Number(m.beneficiaries) || 0;
+                        const act = Number(m.activities) || 0;
+                        const hasVal = ben > 0;
                         return `<div class="p-2.5 rounded-xl border ${hasVal ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-outline-variant/20'} text-center">
                             <div class="text-[10px] font-bold text-slate-500 uppercase">${monthNames[idx] || m.month}</div>
-                            <div class="text-sm font-black ${hasVal ? 'text-emerald-800' : 'text-slate-400'}">${m.beneficiaries.toLocaleString('id-ID')}</div>
-                            <div class="text-[9px] text-slate-500">${m.activities} giat</div>
+                            <div class="text-sm font-black ${hasVal ? 'text-emerald-800' : 'text-slate-400'}">${ben.toLocaleString('id-ID')}</div>
+                            <div class="text-[9px] text-slate-500">${act} giat</div>
                         </div>`;
                     }).join('');
                 }
 
-                const pBox = document.getElementById('pub-beneficiaries-programs');
                 if (pBox) {
-                    if (rep.byProgram.length === 0) {
+                    const progs = Array.isArray(rep.by_program) ? rep.by_program : [];
+                    if (progs.length === 0) {
                         pBox.innerHTML = '<p class="text-xs text-on-surface-variant italic">Belum ada data penerima manfaat yang tercatat di tahun buku 2027.</p>';
                     } else {
                         pBox.innerHTML = `<table class="w-full text-left border-collapse text-xs">
@@ -307,17 +335,41 @@ const nonActivePrograms = [...pkp2027, ...sgl2027].filter((p) => p.status !== 'A
                                 <th class="p-2.5 text-right">Dana Tersalurkan</th>
                             </tr></thead>
                             <tbody class="divide-y divide-outline-variant/20">
-                                ${rep.byProgram.map(p => `<tr>
+                                ${progs.map(p => `<tr>
                                     <td class="p-2.5 font-semibold">${p.program}</td>
-                                    <td class="p-2.5 text-center">${p.activities}x</td>
-                                    <td class="p-2.5 text-right font-bold text-emerald-800">${p.beneficiaries.toLocaleString('id-ID')} ${p.unit}</td>
-                                    <td class="p-2.5 text-right font-mono">${fmt(p.amount)}</td>
+                                    <td class="p-2.5 text-center">${Number(p.activities || 0)}x</td>
+                                    <td class="p-2.5 text-right font-bold text-emerald-800">${Number(p.beneficiaries || 0).toLocaleString('id-ID')} ${p.unit || 'Jiwa'}</td>
+                                    <td class="p-2.5 text-right font-mono">${formatCompactClient(p.amount || 0)}</td>
                                 </tr>`).join('')}
                             </tbody>
                         </table>`;
                     }
                 }
+            } catch (err) {
+                console.error('[Laporan] Error fetch /api/public-impact:', err);
+                if (errBox) {
+                    errBox.textContent = 'Koneksi ke layanan agregat penerima manfaat gagal.';
+                    errBox.classList.remove('hidden');
+                }
             }
+        }
+
+        function renderPublicReport() {
+            const filterWilayah = document.getElementById('pub-filter-wilayah') ? document.getElementById('pub-filter-wilayah').value : 'Semua';
+            refreshPublicImpactFromRpc(filterWilayah);
+
+            if (!window.wizStore) return;
+
+            const stats = wizStore.finance.getOverviewStats(filterWilayah);
+            const fmt = wizStore.utils.formatRupiahCompact;
+
+            const elMasuk = document.getElementById('pub-total-masuk');
+            const elSaldo = document.getElementById('pub-saldo');
+            const elDonatur = document.getElementById('pub-donatur-count');
+
+            if (elMasuk) elMasuk.textContent = fmt(stats.totalMasuk);
+            if (elSaldo) elSaldo.textContent = fmt(stats.saldo);
+            if (elDonatur) elDonatur.textContent = stats.totalDonatur.toLocaleString('id-ID');
 
             let disbList = wizStore.disbursements ? wizStore.disbursements.getAll() : [];
             if (filterWilayah && filterWilayah !== 'Semua') {

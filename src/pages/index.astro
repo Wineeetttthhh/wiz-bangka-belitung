@@ -62,6 +62,12 @@ const homePillarLabel: Record<string, string> = {
 
     <!-- Live Impact & Penerima Manfaat Summary (Real-time dari Supabase) -->
     <section id="impact-stats-live" class="relative -mt-4 sm:-mt-8 z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+        {liveStats.error && (
+            <div id="home-impact-error" class="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800">
+                Gagal memuat ringkasan dampak publik dari database: {liveStats.error}
+            </div>
+        )}
+        <div id="home-impact-error-client" class="hidden mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800"></div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-md border border-emerald-100 flex items-start gap-3">
                 <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
@@ -1132,21 +1138,49 @@ const homePillarLabel: Record<string, string> = {
             }).join('');
         }
 
-        function renderHomeLiveImpactStats() {
-            const store = window.wizStore;
-            if (!store) return;
-            const fmt = (store.utils && store.utils.formatRupiahCompact) ? store.utils.formatRupiahCompact : (n => 'Rp ' + Number(n || 0).toLocaleString('id-ID'));
+        let _homeImpactFetching = false;
+        async function renderHomeLiveImpactStats() {
+            if (_homeImpactFetching) return;
+            _homeImpactFetching = true;
+            const fmtCompact = (n) => {
+                const val = Number(n) || 0;
+                if (val >= 1000000000) return 'Rp ' + (val / 1000000000).toFixed(1).replace('.', ',') + ' M';
+                if (val >= 1000000) return 'Rp ' + (val / 1000000).toFixed(1).replace('.', ',') + ' Jt';
+                return 'Rp ' + Math.round(val).toLocaleString('id-ID');
+            };
             const elSalur = document.getElementById('home-stat-salur');
             const elBen = document.getElementById('home-stat-beneficiaries');
             const elAct = document.getElementById('home-stat-activities');
+            const errBox = document.getElementById('home-impact-error-client');
 
-            if (store.finance && typeof store.finance.getTotalTersalurkan === 'function' && elSalur) {
-                elSalur.textContent = fmt(store.finance.getTotalTersalurkan('Semua'));
-            }
-            if (store.disbursements && typeof store.disbursements.getBeneficiariesReport === 'function') {
-                const rep = store.disbursements.getBeneficiariesReport('Semua', 2027);
-                if (elBen) elBen.textContent = rep.totalBeneficiaries.toLocaleString('id-ID');
-                if (elAct) elAct.textContent = rep.totalActivities + ' Kegiatan Terdata';
+            try {
+                const resp = await fetch('/api/public-impact?year=2027&branch=ALL&_t=' + Date.now(), {
+                    cache: 'no-store'
+                });
+                const json = await resp.json();
+                if (!resp.ok || !json || !json.ok || !json.data) {
+                    const msg = (json && json.error) ? json.error : ('HTTP ' + resp.status);
+                    console.error('[Beranda] Gagal sinkronisasi public_impact_summary:', msg);
+                    if (errBox) {
+                        errBox.textContent = 'Gagal menyinkronkan data dampak publik: ' + msg;
+                        errBox.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                if (errBox) errBox.classList.add('hidden');
+                const d = json.data;
+                if (elSalur) elSalur.textContent = fmtCompact(d.total_disbursed || 0);
+                if (elBen) elBen.textContent = Number(d.total_beneficiaries || 0).toLocaleString('id-ID');
+                if (elAct) elAct.textContent = Number(d.activity_count || 0) + ' Kegiatan Terdata';
+            } catch (err) {
+                console.error('[Beranda] Error fetch /api/public-impact:', err);
+                if (errBox) {
+                    errBox.textContent = 'Koneksi ke layanan dampak publik gagal.';
+                    errBox.classList.remove('hidden');
+                }
+            } finally {
+                _homeImpactFetching = false;
             }
         }
 
