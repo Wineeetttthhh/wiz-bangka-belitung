@@ -12,8 +12,8 @@
 
     const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
     const MAX_RAW_BYTES = 15 * 1024 * 1024; // 15 MB input raw sebelum kompresi
-    const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB batas server/bucket
-    const TARGET_OG_BYTES = 280 * 1024; // Target <= 280 KB agar WhatsApp Status/Chat selalu merender preview foto asli
+    const MAX_UPLOAD_BYTES = 600 * 1024; // 600 KB batas server/bucket agar penyimpanan Supabase tetap hemat
+    const TARGET_OG_BYTES = 180 * 1024; // Target <= 180 KB JPEG (tajam di web/WA, ~5.500 foto per 1 GB)
     const MAX_WIDTH = 1600;
     const UPLOAD_TIMEOUT_MS = 25000;
     const SAVE_TIMEOUT_MS = 15000;
@@ -74,15 +74,16 @@
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, w, h);
 
-                        // Gunakan JPEG & kompres progresif hingga <= 280 KB agar 100% kompatibel dengan OG WhatsApp & preview cepat
+                        // Gunakan JPEG & kompres progresif hingga <= 180 KB agar hemat kuota Supabase & ramah preview WA
                         const outputMime = 'image/jpeg';
                         const steps = [
-                            { maxW: maxWidth, q: quality },
-                            { maxW: maxWidth, q: 0.74 },
-                            { maxW: maxWidth, q: 0.65 },
-                            { maxW: Math.min(maxWidth, 1200), q: 0.72 },
-                            { maxW: Math.min(maxWidth, 1200), q: 0.62 },
-                            { maxW: Math.min(maxWidth, 1000), q: 0.58 }
+                            { maxW: maxWidth, q: 0.80 },
+                            { maxW: maxWidth, q: 0.72 },
+                            { maxW: maxWidth, q: 0.64 },
+                            { maxW: Math.min(maxWidth, 1200), q: 0.70 },
+                            { maxW: Math.min(maxWidth, 1200), q: 0.60 },
+                            { maxW: Math.min(maxWidth, 1000), q: 0.56 },
+                            { maxW: Math.min(maxWidth, 900), q: 0.52 }
                         ];
                         let dataUrl = '';
                         let estBytes = Infinity;
@@ -109,7 +110,7 @@
                             if (estBytes <= TARGET_OG_BYTES) break;
                         }
                         if (estBytes > MAX_UPLOAD_BYTES) {
-                            return reject(new Error(`Hasil kompresi masih ${(estBytes / 1024 / 1024).toFixed(2)} MB (> 5 MB). Pilih gambar dengan dimensi lebih kecil.`));
+                            return reject(new Error(`Hasil kompresi masih ${(estBytes / 1024).toFixed(0)} KB (> ${Math.round(MAX_UPLOAD_BYTES / 1024)} KB). Pilih gambar dengan dimensi lebih kecil.`));
                         }
                         resolve({ dataUrl, mimeType: 'image/jpeg', width: outW, height: outH, sizeBytes: estBytes });
                     } catch (err) {
@@ -274,16 +275,62 @@
             if (!resp.ok || json.error) {
                 throw new Error(formatError(json.error || `HTTP ${resp.status}`, 'menghapus berita'));
             }
-            return true;
+            return json.data || { deleted: true, id };
         } finally {
             _isSubmitting = false;
         }
+    }
+
+    async function deleteMedia(url) {
+        if (!url || String(url).startsWith('data:image')) return { deleted: false };
+        try {
+            const resp = await fetch('/api/news-articles', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'delete_media', payload: { url } })
+            });
+            const json = await resp.json().catch(() => ({}));
+            return json && json.data ? json.data : { deleted: false };
+        } catch (_) {
+            return { deleted: false };
+        }
+    }
+
+    async function getStorageStats() {
+        try {
+            const resp = await fetch('/api/news-articles', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'storage_stats', payload: {} })
+            });
+            const json = await resp.json().catch(() => ({}));
+            if (!resp.ok || json.error) {
+                return { data: null, error: formatError((json && json.error) || `HTTP ${resp.status}`, 'memuat statistik storage') };
+            }
+            return { data: json.data, error: null };
+        } catch (err) {
+            return { data: null, error: formatError(err, 'memuat statistik storage') };
+        }
+    }
+
+    async function cleanupOrphans(graceHours = 24) {
+        const resp = await fetch('/api/news-articles', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'cleanup_orphans', payload: { grace_hours: graceHours } })
+        });
+        const json = await resp.json().catch(() => ({}));
+        if (!resp.ok || json.error) {
+            throw new Error(formatError((json && json.error) || `HTTP ${resp.status}`, 'membersihkan file tidak terpakai'));
+        }
+        return json.data;
     }
 
     root.wizNewsEngine = {
         ALLOWED_MIME,
         MAX_RAW_BYTES,
         MAX_UPLOAD_BYTES,
+        TARGET_OG_BYTES,
         MAX_WIDTH,
         slugify,
         compressToDataUrl,
@@ -291,6 +338,9 @@
         fetchArticles,
         saveArticle,
         deleteArticle,
+        deleteMedia,
+        getStorageStats,
+        cleanupOrphans,
         isBusy: () => _isUploading || _isSubmitting
     };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1314,6 +1314,31 @@
                 </div>
             </div>
 
+            <!-- Compact Storage Guard Bar (news-media) -->
+            <div id="news-storage-guard-bar" class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex-1 min-w-0 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-bold text-on-surface flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-sm text-emerald-700">hard_drive</span>
+                            <span>Penyimpanan Foto Berita (<code class="font-mono text-[11px]">news-media</code>)</span>
+                        </span>
+                        <span id="news-storage-summary" class="font-semibold text-on-surface-variant text-[11px]">Memuat statistik...</span>
+                    </div>
+                    <div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+                        <div id="news-storage-bar" class="h-full bg-emerald-600 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <p id="news-storage-hint" class="text-[11px] text-on-surface-variant">Auto-kompres JPEG ≤ 180 KB • Batas server 600 KB • File lama otomatis dihapus saat berita diedit/dihapus.</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="refreshNewsStorageStats()" class="px-3 py-1.5 rounded-xl border border-outline-variant bg-surface text-on-surface hover:text-primary text-[11px] font-bold cursor-pointer">
+                        Cek
+                    </button>
+                    <button type="button" id="btn-cleanup-news-orphans" onclick="handleCleanupNewsOrphans()" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-[11px] font-bold cursor-pointer disabled:opacity-50" disabled>
+                        Bersihkan File Yatim
+                    </button>
+                </div>
+            </div>
+
             <!-- Stats & Shadcn-style Tabs Filter Bar -->
             <div class="space-y-sm">
                 <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-sm">
@@ -4740,7 +4765,7 @@
     <script src="assets/js/allocation-engine.js?v=20261226_1"></script>
     <script src="assets/js/program-allocations-engine.js?v=20261227_3"></script>
     <script src="assets/js/kpi-engine.js?v=20261228_2"></script>
-    <script src="assets/js/news-engine.js?v=20261228_3"></script>
+    <script src="assets/js/news-engine.js?v=20261228_4"></script>
     <script src="assets/js/admin-store.js?v=20261228_1"></script>
 
     <script>
@@ -6906,6 +6931,76 @@
         let _newsArticlesError = null;
         let _pendingCoverFile = null;
         let _newsFetchInFlight = false;
+        let _sessionUploadedUrls = new Set();
+
+        function _formatStorageBytes(bytes) {
+            const b = Number(bytes || 0);
+            if (b >= 1024 * 1024) return `${(b / 1024 / 1024).toFixed(2)} MB`;
+            if (b >= 1024) return `${(b / 1024).toFixed(0)} KB`;
+            return `${b} B`;
+        }
+
+        function _cleanupSessionUrl(url) {
+            const clean = String(url || '').trim();
+            if (!clean || !_sessionUploadedUrls.has(clean)) return;
+            _sessionUploadedUrls.delete(clean);
+            if (window.wizNewsEngine && typeof window.wizNewsEngine.deleteMedia === 'function') {
+                window.wizNewsEngine.deleteMedia(clean);
+            }
+        }
+
+        async function refreshNewsStorageStats() {
+            const sumEl = document.getElementById('news-storage-summary');
+            const barEl = document.getElementById('news-storage-bar');
+            const hintEl = document.getElementById('news-storage-hint');
+            const cleanBtn = document.getElementById('btn-cleanup-news-orphans');
+            if (!window.wizNewsEngine || typeof window.wizNewsEngine.getStorageStats !== 'function' || !sumEl) return;
+
+            const res = await window.wizNewsEngine.getStorageStats();
+            if (res.error || !res.data) {
+                sumEl.textContent = 'Statistik storage tidak tersedia';
+                if (cleanBtn) cleanBtn.disabled = true;
+                return;
+            }
+            const s = res.data;
+            const pct = Math.min(100, Number(s.usage_percent || 0));
+            sumEl.textContent = `${s.file_count} file • ${_formatStorageBytes(s.total_bytes)} / ${_formatStorageBytes(s.budget_bytes)} (${s.usage_percent}%)`;
+            if (barEl) {
+                barEl.style.width = `${Math.max(pct, s.file_count > 0 ? 2 : 0)}%`;
+                barEl.className = `h-full transition-all duration-300 ${pct >= 80 ? 'bg-rose-600' : (pct >= 50 ? 'bg-amber-500' : 'bg-emerald-600')}`;
+            }
+            if (hintEl) {
+                hintEl.textContent = s.orphan_count > 0
+                    ? `⚠️ Terdeteksi ${s.orphan_count} file tidak terpakai (${_formatStorageBytes(s.orphan_bytes)}). Klik "Bersihkan File Yatim" untuk menghemat kuota.`
+                    : `✅ Penyimpanan bersih (${s.active_count} file aktif). Auto-kompres ≤ 180 KB JPEG • File lama otomatis terhapus saat edit/hapus.`;
+            }
+            if (cleanBtn) {
+                cleanBtn.disabled = s.orphan_count === 0;
+                cleanBtn.textContent = s.orphan_count > 0 ? `Bersihkan ${s.orphan_count} File Yatim` : 'Sudah Bersih';
+            }
+        }
+
+        async function handleCleanupNewsOrphans() {
+            if (!window.wizNewsEngine || typeof window.wizNewsEngine.cleanupOrphans !== 'function') return;
+            if (!confirm('Hapus file foto di news-media yang tidak dipakai oleh berita mana pun (aktif maupun draft) dan berusia > 24 jam?')) return;
+            const btn = document.getElementById('btn-cleanup-news-orphans');
+            const orig = btn ? btn.textContent : '';
+            if (btn) { btn.disabled = true; btn.textContent = 'Membersihkan...'; }
+            try {
+                const res = await window.wizNewsEngine.cleanupOrphans(24);
+                await refreshNewsStorageStats();
+                if (res.deleted_count > 0) {
+                    showAdminToast('Storage Dibersihkan', `${res.deleted_count} file yatim dihapus (${_formatStorageBytes(res.freed_bytes)} dihemat).`, 'success');
+                } else {
+                    showAdminToast('Tidak Ada File Lama', 'File yatim yang berumur > 24 jam tidak ditemukan (file < 24 jam dilewati demi keamanan draft aktif).', 'warning');
+                }
+            } catch (err) {
+                showAdminToast('Gagal Membersihkan Storage', err.message || 'Gagal menghapus file yatim.', 'error');
+            } finally {
+                if (btn) { btn.textContent = orig; }
+                refreshNewsStorageStats();
+            }
+        }
 
         async function loadNewsArticlesAdmin(force) {
             if (!window.wizNewsEngine) {
@@ -6924,6 +7019,7 @@
                     _newsArticlesCache = res.data || [];
                 }
                 renderNewsList();
+                refreshNewsStorageStats();
             } finally {
                 _newsFetchInFlight = false;
             }
@@ -7313,6 +7409,12 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                     if (statusEl) statusEl.textContent = label;
                 });
 
+                const prevCoverUrl = inputEl ? inputEl.value.trim() : '';
+                if (prevCoverUrl && prevCoverUrl !== res.url) {
+                    _cleanupSessionUrl(prevCoverUrl);
+                }
+                _sessionUploadedUrls.add(res.url);
+
                 if (inputEl) inputEl.value = res.url;
                 if (prevImg) prevImg.src = res.url;
                 if (prevContainer) prevContainer.classList.remove('hidden');
@@ -7380,6 +7482,8 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             const uploadBtnText = document.getElementById('btn-upload-news-cover-text');
             const progWrap = document.getElementById('news-upload-progress-wrap');
 
+            const prevUrl = inputEl ? inputEl.value.trim() : '';
+            if (prevUrl) _cleanupSessionUrl(prevUrl);
             _pendingCoverFile = null;
             if (inputEl) inputEl.value = '';
             if (fileEl) fileEl.value = '';
@@ -7388,7 +7492,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             if (progWrap) progWrap.classList.add('hidden');
             if (prevContainer) prevContainer.classList.add('hidden');
             if (filenameEl) {
-                filenameEl.textContent = 'JPG, PNG, WebP (kompresi otomatis lebar maks 1600px, batas 5 MB)';
+                filenameEl.textContent = 'JPG, PNG, WebP (kompresi otomatis ≤ 180 KB JPEG, batas server 600 KB)';
                 filenameEl.style.color = '';
             }
         }
@@ -7432,6 +7536,8 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
         }
 
         function removeNewsGallerySlot(index) {
+            const removed = activeNewsGallery[index];
+            if (removed) _cleanupSessionUrl(removed);
             activeNewsGallery.splice(index, 1);
             renderNewsGallerySlots();
         }
@@ -7458,6 +7564,9 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             try {
                 showAdminToast('Mengunggah Foto Galeri', `Sedang mengompres & mengunggah ${file.name} ke news-media...`, 'warning');
                 const res = await window.wizNewsEngine.uploadMediaWithProgress(file);
+                const prevGalUrl = activeNewsGallery[index];
+                if (prevGalUrl && prevGalUrl !== res.url) _cleanupSessionUrl(prevGalUrl);
+                _sessionUploadedUrls.add(res.url);
                 activeNewsGallery[index] = res.url;
                 renderNewsGallerySlots();
                 showAdminToast('Foto Galeri Tersimpan', `Foto #${index + 1} berhasil diunggah ke news-media (${(res.sizeBytes / 1024).toFixed(0)} KB).`, 'success');
@@ -7554,6 +7663,10 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
 
         function closeNewsModal() {
             hideModal('news-modal');
+            // Bersihkan file sementara yang sempat di-upload tapi batal disimpan
+            if (_sessionUploadedUrls && _sessionUploadedUrls.size > 0) {
+                Array.from(_sessionUploadedUrls).forEach(u => _cleanupSessionUrl(u));
+            }
             const form = document.getElementById('news-form');
             if (form) form.reset();
             clearNewsPhoto();
@@ -7657,6 +7770,8 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                     event_date: eventDate
                 });
 
+                // File yang berhasil disimpan kini jadi milik DB; kosongkan tracker sesi agar tidak terhapus saat closeModal
+                _sessionUploadedUrls.clear();
                 // Refetch wajib dari Supabase sebelum menampilkan toast sukses
                 await loadNewsArticlesAdmin(true);
                 closeNewsModal();
