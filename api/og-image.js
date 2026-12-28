@@ -237,6 +237,24 @@ async function resolveNewsRaw(newsId) {
     const cleanId = String(newsId || '').trim();
     const cleanSlug = slugify(cleanId);
 
+    // 0. PRIMARY PATH: Check public.news_articles by slug (then UUID id)
+    try {
+        const bySlugUrl = `${SUPABASE_URL}/news_articles?select=cover_image_url,gallery_urls,slug,id&slug=eq.${encodeURIComponent(cleanId)}&status=eq.PUBLISHED&limit=1`;
+        const resp = await fetchWithTimeout(bySlugUrl, {
+            headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }
+        }, 1500);
+        if (resp && resp.ok) {
+            const rows = await resp.json();
+            if (Array.isArray(rows) && rows.length > 0) {
+                const n = rows[0];
+                const rawImg = (n.cover_image_url || '').trim();
+                const galImg = (Array.isArray(n.gallery_urls) && n.gallery_urls.length > 0 && typeof n.gallery_urls[0] === 'string') ? n.gallery_urls[0].trim() : '';
+                if (rawImg) return rawImg;
+                if (galImg) return galImg;
+            }
+        }
+    } catch (e) {}
+
     // 1. FAST PATH: Check canonical-store.json first (0ms local disk read)
     try {
         const canonPath = path.join(process.cwd(), 'assets', 'data', 'canonical-store.json');

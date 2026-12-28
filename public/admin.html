@@ -1301,7 +1301,7 @@
                         <span class="material-symbols-outlined text-sm">database</span>
                         <span>Sinkronkan ke Cloud</span>
                     </button>
-                    <a href="berita.html" target="_blank"
+                    <a href="/berita" target="_blank"
                         class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 border border-outline-variant text-on-surface hover:text-primary px-md py-sm rounded-xl font-label-md text-label-md font-bold transition-all hover:bg-surface-container-low cursor-pointer">
                         <span class="material-symbols-outlined text-sm">open_in_new</span>
                         <span>Lihat Arsip Publik</span>
@@ -3861,13 +3861,48 @@
                     </div>
                 </div>
 
-                <!-- Judul Berita -->
-                <div>
-                    <label class="block font-label-md text-label-md text-on-surface font-bold mb-xs">Judul Berita /
-                        Kegiatan <span class="text-error">*</span></label>
-                    <input type="text" id="news-title" required
-                        class="w-full bg-surface border border-outline-variant rounded-xl px-4 py-3 font-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-                        placeholder="Contoh: Penyaluran 200 Paket Beras Dhuafa di Pangkalpinang...">
+                <!-- Judul Berita & Slug -->
+                <div class="space-y-2.5">
+                    <div>
+                        <label class="block font-label-md text-label-md text-on-surface font-bold mb-xs">Judul Berita /
+                            Kegiatan <span class="text-error">*</span></label>
+                        <input type="text" id="news-title" required
+                            oninput="if (!document.getElementById('news-slug').dataset.manual) { document.getElementById('news-slug').value = window.wizNewsEngine ? window.wizNewsEngine.slugify(this.value) : ''; }"
+                            class="w-full bg-surface border border-outline-variant rounded-xl px-4 py-3 font-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                            placeholder="Contoh: Penyaluran 200 Paket Beras Dhuafa di Pangkalpinang...">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+                        <div>
+                            <label class="block text-[11px] text-on-surface-variant font-bold mb-0.5">Slug URL (otomatis, bisa diedit)</label>
+                            <input type="text" id="news-slug"
+                                oninput="this.dataset.manual = this.value.trim() ? '1' : '';"
+                                class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 text-xs font-mono text-primary outline-none focus:border-primary"
+                                placeholder="penyaluran-200-paket-beras-dhuafa">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-on-surface-variant font-bold mb-0.5">Wilayah Berita (<code>branch_code</code>)</label>
+                            <select id="news-branch-code"
+                                class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 text-xs font-bold text-on-surface outline-none focus:border-primary">
+                                <option value="BABEL">Bangka Belitung (BABEL)</option>
+                                <option value="PKP">Pangkalpinang (PKP)</option>
+                                <option value="SUNGAILIAT">Sungailiat (SUNGAILIAT)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+                        <div>
+                            <label class="block text-[11px] text-on-surface-variant font-bold mb-0.5">Ringkasan Singkat / Excerpt (untuk preview WhatsApp)</label>
+                            <input type="text" id="news-excerpt" maxlength="240"
+                                class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 text-xs text-on-surface outline-none focus:border-primary"
+                                placeholder="Otomatis diambil dari awal isi berita bila dikosongkan">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-on-surface-variant font-bold mb-0.5">Slug Program Terkait (opsional, untuk tombol donasi)</label>
+                            <input type="text" id="news-related-program"
+                                class="w-full bg-surface border border-outline-variant rounded-lg px-3 py-2 text-xs font-mono text-on-surface outline-none focus:border-primary"
+                                placeholder="contoh: pembangunan-markaz / santunan-yatim">
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Kategori, Tanggal & Penulis -->
@@ -3953,29 +3988,43 @@
                         </div>
                     </div>
 
-                    <!-- Drag & Drop / File Selector Zone -->
-                    <div class="space-y-2">
+                    <!-- Drag & Drop / File Selector Zone (Upload Terpisah ke news-media) -->
+                    <div class="space-y-2.5">
                         <div onclick="document.getElementById('news-file-main').click()"
-                            class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-primary/40 rounded-2xl bg-primary/5 hover:bg-primary/10 cursor-pointer transition-all group"
+                            class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-primary/40 rounded-2xl bg-primary/5 hover:bg-primary/10 cursor-pointer transition-all group"
                             id="photo-upload-zone">
                             <span
-                                class="material-symbols-outlined text-primary text-3xl mb-1 group-hover:scale-110 transition-transform">cloud_upload</span>
-                            <span class="font-label-md text-label-md text-primary font-bold">Klik untuk pilih foto dari
-                                folder komputer/HP</span>
-                            <span class="font-caption text-caption text-on-surface-variant mt-0.5"
-                                id="photo-filename-display">JPG, PNG, WebP — Otomatis diproses &amp; dikompres</span>
+                                class="material-symbols-outlined text-primary text-2xl mb-1 group-hover:scale-110 transition-transform">add_photo_alternate</span>
+                            <span class="font-label-md text-xs text-primary font-bold">1. Pilih file foto dari komputer/HP</span>
+                            <span class="font-caption text-[11px] text-on-surface-variant mt-0.5"
+                                id="photo-filename-display">JPG, PNG, WebP (kompresi otomatis lebar maks 1600px, batas 5 MB)</span>
                         </div>
-                        <input type="file" id="news-file-main" accept="image/*"
+                        <input type="file" id="news-file-main" accept="image/jpeg,image/png,image/webp"
                             onchange="handleLocalPhotoSelect(event, 'news-main-preview', 'news-image-url')"
                             style="display: none;">
+
+                        <!-- Tombol Upload Foto Terpisah + Progress Bar -->
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <button type="button" id="btn-upload-news-cover" onclick="handleSeparateCoverUpload()" disabled
+                                class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors shrink-0">
+                                <span class="material-symbols-outlined text-sm">cloud_upload</span>
+                                <span id="btn-upload-news-cover-text">2. Upload Foto ke news-media</span>
+                            </button>
+                            <div id="news-upload-progress-wrap" class="hidden flex-1 space-y-1">
+                                <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                                    <div id="news-upload-progress-bar" class="h-full bg-blue-600 transition-all duration-200" style="width:0%"></div>
+                                </div>
+                                <div id="news-upload-status" class="text-[11px] font-semibold text-blue-700"></div>
+                            </div>
+                        </div>
 
                         <div class="flex items-center gap-2">
                             <input type="text" id="news-image-url"
                                 oninput="updatePreviewFromUrl('news-image-url', 'news-main-preview')"
                                 class="flex-1 bg-surface border border-outline-variant rounded-xl px-3 py-2 font-caption text-on-surface outline-none focus:border-primary"
-                                placeholder="Atau tempel URL gambar di sini (https://...)">
+                                placeholder="URL foto publik hasil upload (https://...) atau tempel URL gambar">
                             <button type="button" onclick="clearNewsPhoto()"
-                                class="px-3 py-2 border border-outline-variant text-on-surface-variant rounded-xl text-caption hover:text-error hover:border-error transition-colors">Hapus</button>
+                                class="px-3 py-2 border border-outline-variant text-on-surface-variant rounded-xl text-caption hover:text-error hover:border-error transition-colors cursor-pointer">Hapus</button>
                         </div>
 
                         <!-- Preview Box -->
@@ -4040,7 +4089,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
                         <label
                             class="flex items-center gap-sm p-3 bg-surface rounded-xl border border-primary/30 cursor-pointer hover:bg-primary/5 transition-colors">
-                            <input type="radio" name="news-status" value="published" checked
+                            <input type="radio" name="news-status" value="PUBLISHED" checked
                                 class="text-primary focus:ring-primary">
                             <div>
                                 <span class="font-body-md font-bold text-primary block">✅ Publikasikan Langsung</span>
@@ -4050,7 +4099,7 @@
                         </label>
                         <label
                             class="flex items-center gap-sm p-3 bg-surface rounded-xl border border-outline-variant cursor-pointer hover:bg-surface-container transition-colors">
-                            <input type="radio" name="news-status" value="draft"
+                            <input type="radio" name="news-status" value="DRAFT"
                                 class="text-primary focus:ring-primary">
                             <div>
                                 <span class="font-body-md font-bold text-on-surface block">⏳ Simpan Sebagai Draft</span>
@@ -4691,6 +4740,7 @@
     <script src="assets/js/allocation-engine.js?v=20261226_1"></script>
     <script src="assets/js/program-allocations-engine.js?v=20261227_3"></script>
     <script src="assets/js/kpi-engine.js?v=20261228_2"></script>
+    <script src="assets/js/news-engine.js?v=20261228_2"></script>
     <script src="assets/js/admin-store.js?v=20261228_1"></script>
 
     <script>
@@ -6852,41 +6902,82 @@
             renderNewsList();
         }
 
+        let _newsArticlesCache = [];
+        let _newsArticlesError = null;
+        let _pendingCoverFile = null;
+        let _newsFetchInFlight = false;
+
+        async function loadNewsArticlesAdmin(force) {
+            if (!window.wizNewsEngine) {
+                renderNewsList();
+                return;
+            }
+            if (_newsFetchInFlight && !force) return;
+            _newsFetchInFlight = true;
+            try {
+                const res = await window.wizNewsEngine.fetchArticles({ status: 'ALL' });
+                if (res.error) {
+                    _newsArticlesError = res.error;
+                    _newsArticlesCache = [];
+                } else {
+                    _newsArticlesError = null;
+                    _newsArticlesCache = res.data || [];
+                }
+                renderNewsList();
+            } finally {
+                _newsFetchInFlight = false;
+            }
+        }
+
+        function copyNewsPublicLink(slug) {
+            const url = `https://www.wizbangkabelitung.or.id/berita/${encodeURIComponent(slug)}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => {
+                    showAdminToast('Tautan Disalin', url, 'success');
+                }).catch(() => prompt('Salin tautan berita ini:', url));
+            } else {
+                prompt('Salin tautan berita ini:', url);
+            }
+        }
+
         function renderNewsList() {
-            if (!wizStore || !wizStore.news) return;
-            const allNews = wizStore.news.getAll();
             const container = document.getElementById('news-list');
             if (!container) return;
 
+            if (_newsArticlesError) {
+                container.innerHTML = `<div class="p-lg rounded-2xl border border-amber-300 bg-amber-50 text-amber-950 text-xs font-semibold flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div><strong class="block font-bold">Gagal memuat tabel <code>news_articles</code> dari Supabase.</strong><span>${escapeHtml(_newsArticlesError)}</span></div>
+                    <button type="button" onclick="loadNewsArticlesAdmin(true)" class="px-3 py-1.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-xs cursor-pointer shrink-0">Muat Ulang</button>
+                </div>`;
+                return;
+            }
+
+            if (window.wizNewsEngine && _newsArticlesCache.length === 0 && !_newsFetchInFlight && !container.dataset.loadedOnce) {
+                container.dataset.loadedOnce = '1';
+                loadNewsArticlesAdmin(true);
+            }
+
+            const allNews = _newsArticlesCache;
+
             // Update stats counts in Tabs
             const totalCount = allNews.length;
-            const publishedCount = allNews.filter(n => (n.status || 'published') === 'published').length;
-            const draftCount = allNews.filter(n => n.status === 'draft').length;
+            const publishedCount = allNews.filter(n => String(n.status || 'DRAFT').toUpperCase() === 'PUBLISHED').length;
+            const draftCount = allNews.filter(n => String(n.status || 'DRAFT').toUpperCase() === 'DRAFT').length;
 
             const totalCountEl = document.getElementById('news-stat-total-count');
             const pubCountEl = document.getElementById('news-stat-pub-count');
             const draftCountEl = document.getElementById('news-stat-draft-count');
-
             if (totalCountEl) totalCountEl.textContent = totalCount;
             if (pubCountEl) pubCountEl.textContent = publishedCount;
             if (draftCountEl) draftCountEl.textContent = draftCount;
 
-            // Legacy badges fallback if present
-            const totalEl = document.getElementById('news-stat-total');
-            const pubEl = document.getElementById('news-stat-published');
-            const draftEl = document.getElementById('news-stat-draft');
-            if (totalEl) totalEl.textContent = `Total: ${totalCount} Berita`;
-            if (pubEl) pubEl.textContent = `✅ ${publishedCount} Tayang`;
-            if (draftEl) draftEl.textContent = `⏳ ${draftCount} Draft`;
-
-            // Read filters
             const searchKeyword = (document.getElementById('news-search-input')?.value || '').toLowerCase().trim();
             const categoryFilter = document.getElementById('news-filter-category')?.value || 'Semua';
-            const statusFilter = activeNewsTab;
+            const statusFilter = String(activeNewsTab || 'Semua').toUpperCase();
 
-            let filtered = allNews.filter(n => {
-                const itemStatus = n.status || 'published';
-                if (statusFilter !== 'Semua' && itemStatus !== statusFilter) return false;
+            const filtered = allNews.filter(n => {
+                const itemStatus = String(n.status || 'DRAFT').toUpperCase();
+                if (statusFilter !== 'SEMUA' && itemStatus !== statusFilter) return false;
                 if (categoryFilter !== 'Semua' && n.category !== categoryFilter) return false;
                 if (searchKeyword) {
                     const matchTitle = (n.title || '').toLowerCase().includes(searchKeyword);
@@ -6901,8 +6992,7 @@
                 container.innerHTML = `
                 <div class="p-xl text-center text-on-surface-variant font-body-md bg-surface-container-lowest rounded-2xl border border-outline-variant/30 space-y-sm">
                     <span class="material-symbols-outlined text-4xl text-outline">newspaper</span>
-                    <p class="font-bold text-on-surface">Tidak ada berita yang sesuai dengan filter.</p>
-                    <p class="font-caption text-caption text-on-surface-variant">Coba ganti kata kunci pencarian atau klik tombol di bawah untuk membuat berita baru.</p>
+                    <p class="font-bold text-on-surface">Belum ada berita di Supabase <code>news_articles</code> yang sesuai filter.</p>
                     <button type="button" onclick="openNewsModal()" class="px-md py-2 bg-primary text-on-primary rounded-xl font-label-md text-caption font-bold hover:bg-primary-container transition-colors inline-flex items-center gap-1 cursor-pointer">
                         <span class="material-symbols-outlined text-sm">post_add</span> Tulis Berita Baru
                     </button>
@@ -6910,67 +7000,46 @@
                 return;
             }
 
-            const defaultImg = 'assets/images/sedekah-beras-dhuafa.jpg';
+            const defaultImg = '/assets/images/foto-utama-wiz.jpg';
 
             container.innerHTML = filtered.map(n => {
-                const isPub = n.status === 'published';
-                const galleryCount = Array.isArray(n.gallery) ? n.gallery.filter(Boolean).length : 0;
+                const isPub = String(n.status || '').toUpperCase() === 'PUBLISHED';
+                const gal = Array.isArray(n.gallery_urls) ? n.gallery_urls.filter(Boolean) : [];
+                const slug = n.slug || n.id;
+                const branchLabel = n.branch_code === 'PKP' ? 'Pangkalpinang' : (n.branch_code === 'SUNGAILIAT' ? 'Sungailiat' : 'Bangka Belitung');
+                const waText = `${n.title || ''}\n\nBaca selengkapnya:\nhttps://www.wizbangkabelitung.or.id/berita/${encodeURIComponent(slug)}`;
 
                 return `
                 <div class="bg-surface-container-lowest rounded-2xl shadow-xs hover:shadow-md transition-all border border-outline-variant/30 p-lg flex flex-col md:flex-row gap-lg items-start">
-                    <!-- Thumbnail -->
                     <div class="relative w-full md:w-48 h-32 shrink-0 overflow-hidden rounded-xl bg-surface-container border border-outline-variant/30 group">
-                        <img src="${n.imageUrl || n.image_url || defaultImg}" onerror="this.src='${defaultImg}'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" alt="${n.title}">
-                        ${galleryCount > 0 ? `<span class="absolute bottom-1.5 right-1.5 bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1"><span class="material-symbols-outlined text-[12px]">photo_library</span>+${galleryCount} foto</span>` : ''}
+                        <img src="${n.cover_image_url || defaultImg}" onerror="this.src='${defaultImg}'" class="w-full h-full object-cover" alt="${escapeHtml(n.title)}">
+                        ${gal.length > 0 ? `<span class="absolute bottom-1.5 right-1.5 bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">+${gal.length} foto</span>` : ''}
                     </div>
-
-                    <!-- Details -->
                     <div class="flex-1 min-w-0 space-y-xs">
                         <div class="flex items-center gap-xs flex-wrap">
                             <span class="px-2.5 py-0.5 rounded-full font-caption text-[11px] font-bold ${isPub ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-100 text-amber-800 border border-amber-300'}">
-                                ${isPub ? '✅ Dipublikasikan' : '⏳ Draft'}
+                                ${isPub ? '✅ PUBLISHED' : '⏳ DRAFT'}
                             </span>
-                            <span class="px-2.5 py-0.5 bg-surface-container rounded-full font-caption text-[11px] text-on-surface-variant font-semibold">
-                                ${n.category || 'Kegiatan'}
-                            </span>
-                            <span class="text-caption text-on-surface-variant flex items-center gap-1 text-[11px]">
-                                <span class="material-symbols-outlined text-[13px]">event</span>
-                                Kegiatan: <strong>${wizStore.utils.formatDate(n.eventDate || n.createdAt)}</strong>
-                            </span>
-                            <span class="text-caption text-outline text-[11px]">• Oleh: ${n.author || 'Admin'}</span>
+                            <span class="px-2.5 py-0.5 bg-surface-container rounded-full font-caption text-[11px] text-on-surface-variant font-semibold">${escapeHtml(n.category || 'Kegiatan')}</span>
+                            <span class="px-2.5 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-full text-[11px] font-semibold">${branchLabel}</span>
+                            <span class="text-caption text-on-surface-variant text-[11px]">📅 <strong>${escapeHtml(n.event_date || String(n.created_at || '').slice(0, 10))}</strong></span>
+                            <span class="text-caption text-outline text-[11px]">• Oleh: ${escapeHtml(n.author || 'Admin')}</span>
                         </div>
-
-                        <h4 class="font-headline-md text-base font-bold text-on-surface hover:text-primary transition-colors cursor-pointer" onclick="editNews('${n.id}')">
-                            ${n.title}
+                        <h4 class="font-headline-md text-base font-bold text-on-surface hover:text-primary transition-colors cursor-pointer" onclick="editNews('${escapeHtml(n.id)}')">
+                            ${escapeHtml(n.title)}
                         </h4>
-
-                        <p class="font-caption text-caption text-on-surface-variant line-clamp-2 leading-relaxed whitespace-pre-line">
-                            ${n.content}
+                        <p class="font-mono text-[11px] text-primary/80 truncate">/berita/${escapeHtml(slug)}</p>
+                        <p class="font-caption text-caption text-on-surface-variant line-clamp-2 leading-relaxed">
+                            ${escapeHtml(n.excerpt || n.content || '')}
                         </p>
                     </div>
-
-                    <!-- Actions -->
-                    <div class="flex flex-row md:flex-col gap-xs shrink-0 w-full md:w-auto pt-2 md:pt-0 border-t md:border-t-0 border-outline-variant/30">
-                        <button onclick="editNews('${n.id}')" class="flex-1 md:flex-none flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl border border-outline-variant text-on-surface hover:text-primary hover:border-primary font-label-md text-caption font-bold transition-colors cursor-pointer bg-surface">
-                            <span class="material-symbols-outlined text-sm">edit</span>
-                            <span>Edit</span>
-                        </button>
-                        <button onclick="toggleNewsStatus('${n.id}')" class="flex-1 md:flex-none flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl border ${isPub ? 'border-amber-300 text-amber-800 hover:bg-amber-50' : 'border-emerald-300 text-emerald-800 hover:bg-emerald-50'} font-label-md text-caption font-bold transition-colors cursor-pointer bg-surface" title="${isPub ? 'Jadikan Draft (Sembunyikan dari Web)' : 'Publikasikan ke Web Utama'}">
-                            <span class="material-symbols-outlined text-sm">${isPub ? 'visibility_off' : 'visibility'}</span>
-                            <span>${isPub ? 'Draft-kan' : 'Tayangkan'}</span>
-                        </button>
-                        <a href="/berita/${n.id}" target="_blank" class="flex-1 md:flex-none flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl border border-outline-variant text-primary hover:bg-primary/5 font-label-md text-caption font-bold transition-colors cursor-pointer bg-surface">
-                            <span class="material-symbols-outlined text-sm">open_in_new</span>
-                            <span>Lihat</span>
-                        </a>
-                        <a href="https://api.whatsapp.com/send?text=${encodeURIComponent('https://www.wizbangkabelitung.or.id/berita/' + encodeURIComponent(n.id))}" target="_blank" class="flex-1 md:flex-none flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl border border-[#25D366]/40 text-[#128C7E] hover:bg-[#25D366]/10 font-label-md text-caption font-bold transition-colors cursor-pointer bg-surface" title="Bagikan ke WhatsApp">
-                            <span class="material-symbols-outlined text-sm">share</span>
-                            <span>Share WA</span>
-                        </a>
-                        <button onclick="deleteNews('${n.id}')" class="flex-1 md:flex-none flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl border border-error/30 text-error hover:bg-error/5 font-label-md text-caption font-bold transition-colors cursor-pointer bg-surface">
-                            <span class="material-symbols-outlined text-sm">delete</span>
-                            <span>Hapus</span>
-                        </button>
+                    <div class="flex flex-row flex-wrap md:flex-col gap-xs shrink-0 w-full md:w-auto pt-2 md:pt-0 border-t md:border-t-0 border-outline-variant/30">
+                        <button type="button" onclick="editNews('${escapeHtml(n.id)}')" class="flex-1 md:flex-none flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl border border-outline-variant text-on-surface hover:text-primary font-label-md text-caption font-bold cursor-pointer bg-surface">Edit</button>
+                        <button type="button" onclick="toggleNewsStatus('${escapeHtml(n.id)}')" class="flex-1 md:flex-none flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl border ${isPub ? 'border-amber-300 text-amber-800 hover:bg-amber-50' : 'border-emerald-300 text-emerald-800 hover:bg-emerald-50'} font-label-md text-caption font-bold cursor-pointer bg-surface">${isPub ? 'Draft-kan' : 'Tayangkan'}</button>
+                        <button type="button" onclick="copyNewsPublicLink('${escapeHtml(slug)}')" class="flex-1 md:flex-none flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl border border-outline-variant text-on-surface hover:text-primary font-label-md text-caption font-bold cursor-pointer bg-surface">Salin Tautan</button>
+                        <a href="/berita/${encodeURIComponent(slug)}" target="_blank" class="flex-1 md:flex-none flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl border border-outline-variant text-primary hover:bg-primary/5 font-label-md text-caption font-bold cursor-pointer bg-surface">Lihat</a>
+                        <a href="https://wa.me/?text=${encodeURIComponent(waText)}" target="_blank" class="flex-1 md:flex-none flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl border border-[#25D366]/40 text-[#128C7E] hover:bg-[#25D366]/10 font-label-md text-caption font-bold cursor-pointer bg-surface">Share WA</a>
+                        <button type="button" onclick="deleteNews('${escapeHtml(n.id)}')" class="flex-1 md:flex-none flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl border border-error/30 text-error hover:bg-error/5 font-label-md text-caption font-bold cursor-pointer bg-surface">Hapus</button>
                     </div>
                 </div>`;
             }).join('');
@@ -7061,13 +7130,19 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
         }
 
         function setNewsPresetPhoto(url, label) {
+            const normalizedUrl = (url && !url.startsWith('http') && !url.startsWith('/')) ? ('/' + url) : url;
             const inputEl = document.getElementById('news-image-url');
             const prevImg = document.getElementById('news-main-preview');
             const prevContainer = document.getElementById('news-main-preview-container');
             const filenameEl = document.getElementById('photo-filename-display');
+            const uploadBtn = document.getElementById('btn-upload-news-cover');
+            const progWrap = document.getElementById('news-upload-progress-wrap');
 
-            if (inputEl) inputEl.value = url;
-            if (prevImg) prevImg.src = url;
+            _pendingCoverFile = null;
+            if (uploadBtn) uploadBtn.disabled = true;
+            if (progWrap) progWrap.classList.add('hidden');
+            if (inputEl) inputEl.value = normalizedUrl;
+            if (prevImg) prevImg.src = normalizedUrl;
             if (prevContainer) prevContainer.classList.remove('hidden');
             if (filenameEl) {
                 filenameEl.textContent = `✅ Menggunakan preset: ${label}`;
@@ -7175,53 +7250,93 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             if (!file) return;
 
             const filenameEl = document.getElementById('photo-filename-display');
-            const uploadZone = document.getElementById('photo-upload-zone');
             const prevImg = document.getElementById(previewId);
             const prevContainer = document.getElementById(`${previewId}-container`);
-            const inputEl = document.getElementById(inputId);
+            const uploadBtn = document.getElementById('btn-upload-news-cover');
+            const progWrap = document.getElementById('news-upload-progress-wrap');
 
-            // 1. INSTANT PREVIEW (0ms)
-            const isHeic = file.name && (file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif'));
-            if (!isHeic && prevImg) {
-                const instantUrl = URL.createObjectURL(file);
-                prevImg.onerror = function () { this.src = 'assets/images/default-program-wiz.jpg'; };
-                prevImg.src = instantUrl;
+            const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+            if (!allowed.includes(file.type)) {
+                alert(`Format file tidak didukung (${file.type || 'unknown'}). Pilih file JPG, PNG, atau WebP.`);
+                event.target.value = '';
+                return;
+            }
+            if (file.size > 15 * 1024 * 1024) {
+                alert('Ukuran file mentah terlalu besar (maksimal 15 MB sebelum kompresi).');
+                event.target.value = '';
+                return;
+            }
+
+            _pendingCoverFile = file;
+            if (prevImg) {
+                prevImg.onerror = function () { this.src = '/assets/images/foto-utama-wiz.jpg'; };
+                prevImg.src = URL.createObjectURL(file);
                 if (prevContainer) prevContainer.classList.remove('hidden');
             }
-
+            if (uploadBtn) uploadBtn.disabled = false;
+            if (progWrap) progWrap.classList.add('hidden');
             if (filenameEl) {
-                filenameEl.textContent = isHeic ? '⏳ Mengonversi format iPhone...' : '⏳ Memproses & mengoptimalkan foto HD...';
-                filenameEl.style.color = '#0284c7';
+                filenameEl.textContent = `📎 File dipilih: ${file.name} (${(file.size / 1024).toFixed(0)} KB). Klik "2. Upload Foto ke news-media" sebelum simpan.`;
+                filenameEl.style.color = '#1d4ed8';
             }
-            if (uploadZone) uploadZone.style.opacity = '0.6';
+        }
+
+        async function handleSeparateCoverUpload() {
+            if (!_pendingCoverFile) {
+                alert('Pilih file foto terlebih dahulu.');
+                return;
+            }
+            if (!window.wizNewsEngine) {
+                alert('Engine upload berita belum siap.');
+                return;
+            }
+
+            const uploadBtn = document.getElementById('btn-upload-news-cover');
+            const uploadBtnText = document.getElementById('btn-upload-news-cover-text');
+            const progWrap = document.getElementById('news-upload-progress-wrap');
+            const progBar = document.getElementById('news-upload-progress-bar');
+            const statusEl = document.getElementById('news-upload-status');
+            const inputEl = document.getElementById('news-image-url');
+            const prevImg = document.getElementById('news-main-preview');
+            const prevContainer = document.getElementById('news-main-preview-container');
+            const filenameEl = document.getElementById('photo-filename-display');
+
+            if (uploadBtn) uploadBtn.disabled = true;
+            if (uploadBtnText) uploadBtnText.textContent = 'Mengunggah...';
+            if (progWrap) progWrap.classList.remove('hidden');
+            if (progBar) { progBar.style.width = '5%'; progBar.className = 'h-full bg-blue-600 transition-all duration-200'; }
+            if (statusEl) { statusEl.textContent = 'Memulai kompresi...'; statusEl.className = 'text-[11px] font-semibold text-blue-700'; }
 
             try {
-                // High-resolution crisp image compression (1280px max dimension, quality 0.85)
-                const finalDataUrl = await compressImageFile(file, 1280, 0.85);
-                if (finalDataUrl) {
-                    if (inputEl) inputEl.value = finalDataUrl;
-                    if (prevImg) {
-                        prevImg.onerror = function () { this.src = 'assets/images/default-program-wiz.jpg'; };
-                        prevImg.src = finalDataUrl;
-                    }
-                    if (prevContainer) prevContainer.classList.remove('hidden');
+                const res = await window.wizNewsEngine.uploadMediaWithProgress(_pendingCoverFile, (pct, label) => {
+                    if (progBar) progBar.style.width = pct + '%';
+                    if (statusEl) statusEl.textContent = label;
+                });
 
-                    const sizeKb = Math.round(finalDataUrl.length * 0.75 / 1024);
-                    if (filenameEl) {
-                        filenameEl.textContent = `✅ Foto HD siap (${file.name} — ${sizeKb} KB)`;
-                        filenameEl.style.color = '#16a34a';
-                    }
-                } else {
-                    if (filenameEl) {
-                        filenameEl.textContent = '❌ Gagal memuat file foto.';
-                        filenameEl.style.color = '#ef4444';
-                    }
+                if (inputEl) inputEl.value = res.url;
+                if (prevImg) prevImg.src = res.url;
+                if (prevContainer) prevContainer.classList.remove('hidden');
+                _pendingCoverFile = null;
+
+                if (progBar) progBar.className = 'h-full bg-emerald-600 transition-all duration-200';
+                if (statusEl) {
+                    statusEl.textContent = `✅ Tersimpan di news-media (${res.width}×${res.height}px, ${(res.sizeBytes / 1024).toFixed(0)} KB)`;
+                    statusEl.className = 'text-[11px] font-semibold text-emerald-700';
                 }
-            } catch (e) {
-                console.error('[Upload Error]', e);
-            } finally {
-                if (uploadZone) uploadZone.style.opacity = '1';
-                event.target.value = '';
+                if (filenameEl) {
+                    filenameEl.textContent = `✅ Upload berhasil! Siap menekan "Simpan & Publikasikan Berita".`;
+                    filenameEl.style.color = '#15803d';
+                }
+                if (uploadBtnText) uploadBtnText.textContent = 'Upload Ulang Foto';
+            } catch (err) {
+                if (progBar) { progBar.style.width = '100%'; progBar.className = 'h-full bg-rose-600 transition-all duration-200'; }
+                if (statusEl) {
+                    statusEl.textContent = '❌ ' + (err.message || 'Gagal upload foto.');
+                    statusEl.className = 'text-[11px] font-semibold text-rose-700';
+                }
+                if (uploadBtn) uploadBtn.disabled = false;
+                if (uploadBtnText) uploadBtnText.textContent = 'Coba Upload Lagi';
+                showAdminToast('Gagal Upload Foto', err.message || 'Gagal upload ke news-media', 'error');
             }
         }
 
@@ -7261,12 +7376,19 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             const fileEl = document.getElementById('news-file-main');
             const prevContainer = document.getElementById('news-main-preview-container');
             const filenameEl = document.getElementById('photo-filename-display');
+            const uploadBtn = document.getElementById('btn-upload-news-cover');
+            const uploadBtnText = document.getElementById('btn-upload-news-cover-text');
+            const progWrap = document.getElementById('news-upload-progress-wrap');
 
+            _pendingCoverFile = null;
             if (inputEl) inputEl.value = '';
             if (fileEl) fileEl.value = '';
+            if (uploadBtn) uploadBtn.disabled = true;
+            if (uploadBtnText) uploadBtnText.textContent = '2. Upload Foto ke news-media';
+            if (progWrap) progWrap.classList.add('hidden');
             if (prevContainer) prevContainer.classList.add('hidden');
             if (filenameEl) {
-                filenameEl.textContent = 'JPG, PNG, WebP — Kompresi otomatis';
+                filenameEl.textContent = 'JPG, PNG, WebP (kompresi otomatis lebar maks 1600px, batas 5 MB)';
                 filenameEl.style.color = '';
             }
         }
@@ -7320,19 +7442,29 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             }
         }
 
-        function handleGalleryPhotoUpload(event, index) {
+        async function handleGalleryPhotoUpload(event, index) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
-
-            compressImageFile(file, 1280, 0.85).then(compressed => {
-                if (compressed) {
-                    activeNewsGallery[index] = compressed;
-                    renderNewsGallerySlots();
-                }
-            }).catch(err => {
-                console.error('[Gallery Upload Error]', err);
-            });
             event.target.value = '';
+            if (!window.wizNewsEngine) {
+                alert('Engine upload berita belum siap.');
+                return;
+            }
+            const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+            if (!allowed.includes(file.type)) {
+                alert(`Format file galeri tidak didukung (${file.type || 'unknown'}). Gunakan JPG, PNG, atau WebP.`);
+                return;
+            }
+            try {
+                showAdminToast('Mengunggah Foto Galeri', `Sedang mengompres & mengunggah ${file.name} ke news-media...`, 'warning');
+                const res = await window.wizNewsEngine.uploadMediaWithProgress(file);
+                activeNewsGallery[index] = res.url;
+                renderNewsGallerySlots();
+                showAdminToast('Foto Galeri Tersimpan', `Foto #${index + 1} berhasil diunggah ke news-media (${(res.sizeBytes / 1024).toFixed(0)} KB).`, 'success');
+            } catch (err) {
+                console.error('[Gallery Upload Error]', err);
+                showAdminToast('Gagal Upload Galeri', err.message || 'Gagal mengunggah foto galeri.', 'error');
+            }
         }
 
         // ─── Modal Open/Close/Save ──────────────────
@@ -7351,9 +7483,25 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             if (titleEl) titleEl.textContent = editId ? 'Edit Berita / Dokumentasi' : 'Tulis Berita Baru';
             if (submitBtnText) submitBtnText.textContent = editId ? 'Simpan Perubahan Berita' : 'Simpan & Publikasikan Berita';
 
+            const slugEl = document.getElementById('news-slug');
+            const branchEl = document.getElementById('news-branch-code');
+            const excerptEl = document.getElementById('news-excerpt');
+            const relProgEl = document.getElementById('news-related-program');
+            const uploadBtn = document.getElementById('btn-upload-news-cover');
+            const uploadBtnText = document.getElementById('btn-upload-news-cover-text');
+            const progWrap = document.getElementById('news-upload-progress-wrap');
+            _pendingCoverFile = null;
+            if (uploadBtn) uploadBtn.disabled = true;
+            if (uploadBtnText) uploadBtnText.textContent = '2. Upload Foto ke news-media';
+            if (progWrap) progWrap.classList.add('hidden');
+
             if (!editId) {
                 if (form) form.reset();
                 clearNewsPhoto();
+                if (slugEl) { slugEl.value = ''; slugEl.dataset.manual = ''; }
+                if (branchEl) branchEl.value = 'BABEL';
+                if (excerptEl) excerptEl.value = '';
+                if (relProgEl) relProgEl.value = '';
                 activeNewsGallery = [];
                 renderNewsGallerySlots();
                 if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
@@ -7361,9 +7509,13 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                 const counter = document.getElementById('news-content-counter');
                 if (counter) counter.textContent = '0 karakter';
             } else {
-                const article = wizStore.news ? wizStore.news.getById(editId) : null;
+                const article = _newsArticlesCache.find(n => String(n.id) === String(editId)) || null;
                 if (article) {
                     if (document.getElementById('news-title')) document.getElementById('news-title').value = article.title || '';
+                    if (slugEl) { slugEl.value = article.slug || ''; slugEl.dataset.manual = article.slug ? '1' : ''; }
+                    if (branchEl) branchEl.value = article.branch_code || 'BABEL';
+                    if (excerptEl) excerptEl.value = article.excerpt || '';
+                    if (relProgEl) relProgEl.value = article.related_program_slug || '';
                     if (document.getElementById('news-category')) document.getElementById('news-category').value = article.category || 'Kegiatan & Penyaluran';
                     if (document.getElementById('news-content')) {
                         document.getElementById('news-content').value = article.content || '';
@@ -7372,7 +7524,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                     }
                     if (authorEl) authorEl.value = article.author || sessionStorage.getItem('wiz_admin_name') || 'Admin WIZ Babel';
 
-                    const imgUrl = article.imageUrl || '';
+                    const imgUrl = article.cover_image_url || '';
                     const inputEl = document.getElementById('news-image-url');
                     const prev = document.getElementById('news-main-preview');
                     const prevContainer = document.getElementById('news-main-preview-container');
@@ -7380,19 +7532,19 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
 
                     if (inputEl) inputEl.value = imgUrl;
                     if (imgUrl && prev) {
-                        prev.onerror = function () { this.src = 'assets/images/sedekah-beras-dhuafa.jpg'; };
+                        prev.onerror = function () { this.src = '/assets/images/foto-utama-wiz.jpg'; };
                         prev.src = imgUrl;
                         if (prevContainer) prevContainer.classList.remove('hidden');
-                        if (filenameEl) filenameEl.textContent = imgUrl.startsWith('data:image') ? '📎 Foto lokal (sudah diupload)' : '🔗 URL gambar aktif';
+                        if (filenameEl) filenameEl.textContent = '🔗 URL gambar aktif';
                     } else {
                         clearNewsPhoto();
                     }
 
-                    activeNewsGallery = Array.isArray(article.gallery) ? [...article.gallery.filter(Boolean)] : [];
+                    activeNewsGallery = Array.isArray(article.gallery_urls) ? [...article.gallery_urls.filter(Boolean)] : [];
                     renderNewsGallerySlots();
 
-                    if (article.eventDate && dateEl) dateEl.value = article.eventDate.split('T')[0];
-                    const rad = document.querySelector(`input[name="news-status"][value="${article.status || 'published'}"]`);
+                    if (article.event_date && dateEl) dateEl.value = String(article.event_date).slice(0, 10);
+                    const rad = document.querySelector(`input[name="news-status"][value="${String(article.status || 'PUBLISHED').toUpperCase()}"]`);
                     if (rad) rad.checked = true;
                 }
             }
@@ -7451,128 +7603,75 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
 
         async function handleNewsSave(e) {
             e.preventDefault();
+            if (!window.wizNewsEngine) {
+                alert('Engine berita belum siap. Refresh halaman dan coba lagi.');
+                return;
+            }
             const submitBtn = e.target ? e.target.querySelector('button[type="submit"]') : null;
             const originalBtnText = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn && submitBtn.disabled) return;
+
+            const editId = document.getElementById('news-edit-id').value;
+            const title = (document.getElementById('news-title').value || '').trim();
+            const slug = (document.getElementById('news-slug')?.value || '').trim();
+            const branchCode = document.getElementById('news-branch-code')?.value || 'BABEL';
+            const excerpt = (document.getElementById('news-excerpt')?.value || '').trim();
+            const relatedProgramSlug = (document.getElementById('news-related-program')?.value || '').trim();
+            const category = document.getElementById('news-category').value;
+            const content = (document.getElementById('news-content').value || '').trim();
+            const coverImageUrl = (document.getElementById('news-image-url').value || '').trim();
+            const eventDate = document.getElementById('news-event-date').value || new Date().toISOString().slice(0, 10);
+            const status = String(document.querySelector('input[name="news-status"]:checked')?.value || 'PUBLISHED').toUpperCase();
+            const author = (document.getElementById('news-author').value || sessionStorage.getItem('wiz_admin_name') || 'Admin WIZ Babel').trim();
+
+            if (!title) { alert('Judul Berita wajib diisi!'); return; }
+            if (!content) { alert('Isi Berita lengkap wajib diisi!'); return; }
+            if (_pendingCoverFile && !coverImageUrl.startsWith('http')) {
+                alert('Anda memilih file foto baru. Klik tombol "2. Upload Foto ke news-media" terlebih dahulu sebelum menyimpan berita.');
+                return;
+            }
+            if (coverImageUrl.startsWith('data:image')) {
+                alert('Foto cover masih berupa data lokal. Klik "2. Upload Foto ke news-media" terlebih dahulu.');
+                return;
+            }
+
             if (submitBtn) {
-                if (submitBtn.disabled) return;
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = `<span class="material-symbols-outlined text-sm animate-spin">sync</span><span>Menyimpan ke Supabase...</span>`;
+                submitBtn.innerHTML = `<span class="material-symbols-outlined text-sm animate-spin">sync</span><span>Menyimpan ke news_articles...</span>`;
             }
 
             try {
-                const editId = document.getElementById('news-edit-id').value;
-                const title = (document.getElementById('news-title').value || '').trim();
-                const category = document.getElementById('news-category').value;
-                const content = (document.getElementById('news-content').value || '').trim();
-                let imageUrl = (document.getElementById('news-image-url').value || '').trim() || 'assets/images/sedekah-beras-dhuafa.jpg';
-                const eventDateVal = document.getElementById('news-event-date').value;
-                const eventDate = eventDateVal ? new Date(eventDateVal).toISOString() : new Date().toISOString();
-                const status = document.querySelector('input[name="news-status"]:checked') ? document.querySelector('input[name="news-status"]:checked').value : 'published';
-                const author = (document.getElementById('news-author').value || sessionStorage.getItem('wiz_admin_name') || 'Admin WIZ Babel').trim();
-
-                if (!title) {
-                    alert('Judul Berita wajib diisi!');
-                    if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalBtnText; }
-                    return;
-                }
-                if (!content) {
-                    alert('Isi Berita lengkap wajib diisi!');
-                    if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalBtnText; }
-                    return;
-                }
-
-                // If image is a local base64, attempt cloud storage upload first
-                if (imageUrl && imageUrl.startsWith('data:image')) {
-                    try {
-                        const cloudUrl = await uploadToCloudStorage(imageUrl);
-                        if (cloudUrl) imageUrl = cloudUrl;
-                    } catch (e) { }
-                }
-
-                const cleanGallery = activeNewsGallery.filter(Boolean);
-                const nowIso = new Date().toISOString();
-                const existingNews = editId && wizStore.news ? wizStore.news.getById(editId) : null;
-
-                const data = {
+                const saved = await window.wizNewsEngine.saveArticle({
+                    id: editId || undefined,
                     title,
-                    category,
+                    slug: slug || undefined,
+                    excerpt: excerpt || undefined,
                     content,
-                    imageUrl,
-                    image_url: imageUrl,
-                    gallery: cleanGallery,
-                    eventDate,
-                    event_date: eventDate,
+                    cover_image_url: coverImageUrl || null,
+                    gallery_urls: (activeNewsGallery || []).filter(u => u && !String(u).startsWith('data:image')),
+                    branch_code: branchCode,
+                    category,
                     status,
                     author,
-                    createdAt: existingNews ? (existingNews.createdAt || existingNews.created_at || nowIso) : nowIso,
-                    created_at: existingNews ? (existingNews.created_at || existingNews.createdAt || nowIso) : nowIso,
-                    updatedAt: nowIso,
-                    updated_at: nowIso
-                };
+                    related_program_slug: relatedProgramSlug || null,
+                    event_date: eventDate
+                });
 
-                // 1. Instantly save to local store
-                let savedArticle = null;
-                if (editId) {
-                    savedArticle = await wizStore.news.update(editId, data);
-                } else {
-                    savedArticle = await wizStore.news.add(data);
-                }
-
-                // 2. Instantly close modal and refresh UI
+                // Refetch wajib dari Supabase sebelum menampilkan toast sukses
+                await loadNewsArticlesAdmin(true);
                 closeNewsModal();
-                refreshAll();
 
-                // 3. Directly save to Supabase Database (Await to guarantee persistence)
-                const itemToSave = savedArticle || data;
-                const fullPayload = {
-                    id: String(editId || itemToSave.id),
-                    title: itemToSave.title,
-                    category: itemToSave.category,
-                    content: itemToSave.content,
-                    image_url: itemToSave.imageUrl || itemToSave.image_url || '',
-                    gallery: itemToSave.gallery || [],
-                    event_date: itemToSave.eventDate || itemToSave.event_date || nowIso,
-                    status: itemToSave.status || 'published',
-                    author: itemToSave.author,
-                    created_at: itemToSave.createdAt || itemToSave.created_at || nowIso,
-                    updated_at: nowIso
-                };
-
-                if (window.wizSupabase && window.wizSupabase.isConfigured()) {
-                    try {
-                        await window.wizSupabase.upsert('news', fullPayload);
-                        console.log('[Supabase] News saved successfully to PostgreSQL:', fullPayload.id);
-                    } catch (err) {
-                        console.error('[Supabase Save Error]', err);
-                    }
-                }
-
-                // 4. Send direct micro-action to /api/sync so serverless cache is instantly updated
-                try {
-                    await fetch('/api/sync', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ action: 'save_news', news: fullPayload })
-                    });
-                } catch (e) { }
-
-                // 5. Background cloud push for master bundle
-                if (wizStore.pushToCloud) {
-                    wizStore.pushToCloud().catch(() => { });
-                }
-
-                // 6. User feedback via Toast notification with direct link
-                const isDraft = status === 'draft';
-                const viewUrl = !isDraft ? `/berita/${encodeURIComponent(fullPayload.id)}` : null;
+                const isDraft = String(saved.status || status).toUpperCase() === 'DRAFT';
+                const viewUrl = !isDraft ? `/berita/${encodeURIComponent(saved.slug)}` : null;
                 showAdminToast(
-                    isDraft ? '⏳ Draft Berita Berhasil Disimpan' : '✅ Berita Berhasil Ditayangkan',
-                    `"${title}" berhasil ${editId ? 'diperbarui' : 'disimpan'} (${isDraft ? 'Tersimpan di Tab Draft' : 'Aktif di Web Utama & Database'}).`,
+                    isDraft ? 'Draft Berita Tersimpan' : 'Berita Berhasil Dipublikasikan',
+                    `"${saved.title}" berhasil ${editId ? 'diperbarui' : 'disimpan'} di Supabase (/berita/${saved.slug}).`,
                     isDraft ? 'warning' : 'success',
                     viewUrl
                 );
             } catch (err) {
                 console.error('[News Save Error]', err);
-                alert('⚠️ Terjadi kendala saat menyimpan berita: ' + err.message);
+                showAdminToast('Gagal Menyimpan Berita', err.message || 'Terjadi kesalahan saat menyimpan ke Supabase.', 'error');
             } finally {
                 if (submitBtn) {
                     submitBtn.disabled = false;
@@ -7586,16 +7685,38 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
         }
 
         async function toggleNewsStatus(id) {
-            if (!wizStore || !wizStore.news) return;
-            const article = wizStore.news.getById(id);
+            if (!window.wizNewsEngine) return;
+            const article = _newsArticlesCache.find(n => String(n.id) === String(id));
             if (!article) return;
 
-            const nextStatus = article.status === 'published' ? 'draft' : 'published';
-            const statusLabel = nextStatus === 'published' ? 'Dipublikasikan ke Web Utama' : 'Disimpan sebagai Draft';
-
-            await wizStore.news.toggleStatus(id);
-            refreshAll();
-            alert(`✅ Status berita "${article.title}" diubah menjadi: ${statusLabel}`);
+            const isCurrentlyPub = String(article.status || '').toUpperCase() === 'PUBLISHED';
+            const nextStatus = isCurrentlyPub ? 'DRAFT' : 'PUBLISHED';
+            try {
+                const saved = await window.wizNewsEngine.saveArticle({
+                    id: article.id,
+                    title: article.title,
+                    slug: article.slug,
+                    excerpt: article.excerpt || undefined,
+                    content: article.content,
+                    cover_image_url: article.cover_image_url || null,
+                    gallery_urls: Array.isArray(article.gallery_urls) ? article.gallery_urls : [],
+                    branch_code: article.branch_code || 'BABEL',
+                    category: article.category || 'Kegiatan & Penyaluran',
+                    status: nextStatus,
+                    author: article.author || 'Admin WIZ Babel',
+                    related_program_slug: article.related_program_slug || null,
+                    event_date: article.event_date || undefined
+                });
+                await loadNewsArticlesAdmin(true);
+                showAdminToast(
+                    nextStatus === 'PUBLISHED' ? 'Berita Ditayangkan' : 'Berita Dipindahkan ke Draft',
+                    `"${saved.title}" kini berstatus ${nextStatus}.`,
+                    nextStatus === 'PUBLISHED' ? 'success' : 'warning',
+                    nextStatus === 'PUBLISHED' ? `/berita/${encodeURIComponent(saved.slug)}` : null
+                );
+            } catch (err) {
+                showAdminToast('Gagal Mengubah Status', err.message || 'Gagal memperbarui status berita.', 'error');
+            }
         }
 
         async function handlePublishAllNews() {
@@ -7628,34 +7749,12 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                 btn.innerHTML = `<span class="material-symbols-outlined text-sm animate-spin">sync</span><span>Mengambil...</span>`;
             }
             try {
-                localStorage.removeItem('wiz_deleted_news_ids');
-                if (window.wizSupabase && window.wizSupabase.isConfigured()) {
-                    const sbNewsRes = await window.wizSupabase.select('news');
-                    if (sbNewsRes && Array.isArray(sbNewsRes.data) && sbNewsRes.data.length > 0) {
-                        const mapped = sbNewsRes.data.map(n => ({
-                            id: n.id,
-                            title: n.title,
-                            category: n.category || 'Kegiatan & Penyaluran',
-                            content: n.content,
-                            imageUrl: n.image_url || n.imageUrl || '',
-                            gallery: Array.isArray(n.gallery) ? n.gallery : [],
-                            eventDate: n.event_date || n.eventDate || n.created_at,
-                            status: n.status || 'published',
-                            author: n.author || 'Admin WIZ Babel',
-                            createdAt: n.created_at,
-                            updatedAt: n.updated_at
-                        }));
-                        localStorage.setItem('wiz_news', JSON.stringify(mapped));
-                    }
+                await loadNewsArticlesAdmin(true);
+                if (_newsArticlesError) {
+                    showAdminToast('Gagal Tarik Data Berita', _newsArticlesError, 'error');
+                } else {
+                    showAdminToast('Data Berita Tersinkron', `Berhasil memuat ${_newsArticlesCache.length} artikel dari Supabase news_articles.`, 'success');
                 }
-                if (window.wizStore && typeof window.wizStore.syncFromCloud === 'function') {
-                    await window.wizStore.syncFromCloud(true);
-                }
-                refreshAll();
-                const totalNews = (window.wizStore && window.wizStore.news) ? window.wizStore.news.getAll().length : 0;
-                alert(`✅ Berhasil menarik data segar dari Supabase PostgreSQL! Total: ${totalNews} berita terdata.`);
-            } catch (e) {
-                alert('⚠️ Kendala: ' + e.message);
             } finally {
                 if (btn) {
                     btn.disabled = false;
@@ -7713,11 +7812,18 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
         }
 
         async function deleteNews(id) {
-            if (!confirm('Apakah Anda yakin ingin menghapus berita ini? Tindakan ini tidak dapat dibatalkan.')) return;
-            await wizStore.news.delete(id);
-            renderNewsList();
-            refreshAll();
-            alert('✅ Berita berhasil dihapus.');
+            if (!confirm('Apakah Anda yakin ingin menghapus berita ini dari Supabase? Tindakan ini tidak dapat dibatalkan.')) return;
+            if (!window.wizNewsEngine) {
+                alert('Engine berita belum siap.');
+                return;
+            }
+            try {
+                await window.wizNewsEngine.deleteArticle(id);
+                await loadNewsArticlesAdmin(true);
+                showAdminToast('Berita Dihapus', 'Artikel berhasil dihapus dari Supabase news_articles.', 'success');
+            } catch (err) {
+                showAdminToast('Gagal Menghapus Berita', err.message || 'Terjadi kesalahan saat menghapus berita.', 'error');
+            }
         }
 
         async function handleClearAllNews() {
@@ -13337,7 +13443,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                     }).catch(() => { });
                 }
             } else if (section === 'news') {
-                try { if (typeof renderNewsList === 'function') renderNewsList(); } catch (e) { console.error(e); }
+                try { if (typeof loadNewsArticlesAdmin === 'function') loadNewsArticlesAdmin(true); } catch (e) { console.error(e); }
             } else if (section === 'programs' || section === 'programs-cms') {
                 try { if (typeof renderProgramsCMSSection === 'function') renderProgramsCMSSection(); } catch (e) { console.error(e); }
             } else if (section === 'quotes') {

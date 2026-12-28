@@ -1,0 +1,319 @@
+---
+// SSR: Selalu baca artikel terbaru dari Supabase `news_articles` (tanpa cache stale)
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { fetchNewsBySlugOrId, fetchAllNews } from '../../lib/fetch-news';
+
+Astro.response.headers.set('Cache-Control', 'no-store, must-revalidate');
+
+const { slug } = Astro.params;
+if (!slug) {
+    return Astro.redirect('/berita');
+}
+
+const { item: news, matchedByLegacyId } = await fetchNewsBySlugOrId(slug);
+if (!news) {
+    return Astro.redirect('/berita');
+}
+
+// Canonical redirect bila diakses memakai UUID lama
+if (matchedByLegacyId && news.slug && news.slug !== slug) {
+    return Astro.redirect(`/berita/${encodeURIComponent(news.slug)}`, 301);
+}
+
+const allNews = await fetchAllNews({ includeDrafts: false, limit: 6 });
+const otherNews = allNews.filter((n) => n.id !== news.id).slice(0, 3);
+
+const origin = 'https://www.wizbangkabelitung.or.id';
+const canonicalUrl = `${origin}/berita/${encodeURIComponent(news.slug)}`;
+
+function formatDate(dateStr: string) {
+    try {
+        return new Date(dateStr).toLocaleDateString('id-ID', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        });
+    } catch (_) {
+        return dateStr || '';
+    }
+}
+
+function branchLabel(code: string) {
+    if (code === 'PKP') return 'Pangkalpinang';
+    if (code === 'SUNGAILIAT') return 'Sungailiat';
+    return 'Bangka Belitung';
+}
+
+const displayDate = formatDate(news.eventDate || news.publishedAt || news.createdAt);
+
+let cleanImg = (news.cover_image_url || news.imageUrl || (news.gallery[0] || '')).trim();
+if (!cleanImg || cleanImg.startsWith('data:image/')) {
+    cleanImg = `${origin}/assets/images/foto-utama-wiz.jpg`;
+}
+const absoluteImg = cleanImg.startsWith('http://') || cleanImg.startsWith('https://')
+    ? cleanImg
+    : `${origin}${cleanImg.startsWith('/') ? '' : '/'}${cleanImg}`;
+
+// High-speed WhatsApp/Facebook/Telegram-compliant 1200x630 JPEG (< 300KB)
+const ogImage = `${origin}/api/og-image?type=news&id=${encodeURIComponent(news.slug)}&src=${encodeURIComponent(absoluteImg)}`;
+const metaDescription = news.excerpt || 'Dokumentasi kegiatan dan berita Laznas WIZ Bangka Belitung.';
+const relatedDonateHref = news.relatedProgramSlug
+    ? `/donasi?type=Infak%20Terikat&program=${encodeURIComponent(news.relatedProgramSlug)}`
+    : '/donasi';
+
+// Format konten aman (mendukung teks polos berbaris baru maupun HTML sederhana)
+const isHtmlContent = /<\/?(p|div|br|h[1-6]|ul|ol|li|strong|em|blockquote|a)\b/i.test(news.content || '');
+const formattedParagraphs = !isHtmlContent
+    ? String(news.content || '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
+    : [];
+---
+
+<BaseLayout
+    title={`${news.title} | WIZ Bangka Belitung`}
+    description={metaDescription}
+    image={ogImage}
+    url={canonicalUrl}
+    type="article"
+>
+    <Fragment slot="head">
+        <!-- Open Graph (WhatsApp, Facebook, Telegram, LinkedIn) -->
+        <meta property="og:type" content="article" />
+        <meta property="og:site_name" content="Wahdah Inspirasi Zakat (WIZ) Bangka Belitung" />
+        <meta property="og:locale" content="id_ID" />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta property="og:title" content={`${news.title} | WIZ Bangka Belitung`} />
+        <meta property="og:description" content={metaDescription} />
+        <meta property="og:image" content={ogImage} />
+        <meta property="og:image:secure_url" content={ogImage} />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={news.title} />
+        <link rel="canonical" href={canonicalUrl} />
+        <link rel="image_src" href={ogImage} />
+        <meta name="thumbnail" content={ogImage} />
+
+        <!-- Twitter / X Cards -->
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={`${news.title} | WIZ Bangka Belitung`} />
+        <meta name="twitter:description" content={metaDescription} />
+        <meta name="twitter:image" content={ogImage} />
+    </Fragment>
+
+    <!-- Breadcrumb -->
+    <div class="bg-slate-100 py-3 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-xs text-slate-500 flex items-center gap-2 min-w-0">
+            <a href="/" class="hover:text-emerald-700 shrink-0">Beranda</a>
+            <span>/</span>
+            <a href="/berita" class="hover:text-emerald-700 shrink-0">Berita</a>
+            <span>/</span>
+            <span class="text-slate-800 font-semibold truncate">{news.title}</span>
+        </div>
+    </div>
+
+    <div class="py-10 sm:py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+
+            <!-- Main Article -->
+            <article class="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-10 border border-slate-100 shadow-sm space-y-8">
+                <div class="space-y-3">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-bold px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
+                            {news.category}
+                        </span>
+                        <span class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                            {branchLabel(news.branchCode)}
+                        </span>
+                    </div>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 leading-tight">
+                        {news.title}
+                    </h1>
+                    <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500 pt-2 border-t border-slate-100">
+                        <span class="flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[16px] text-emerald-600">person</span>
+                            {news.author}
+                        </span>
+                        <span>•</span>
+                        <span class="flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[16px]">calendar_today</span>
+                            {displayDate}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Featured Image -->
+                <div class="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 shadow-md">
+                    <img
+                        src={absoluteImg}
+                        alt={news.title}
+                        class="w-full h-full object-cover"
+                        onerror="this.onerror=null; this.src='/assets/images/foto-utama-wiz.jpg';"
+                    />
+                </div>
+
+                <!-- Article Body -->
+                {isHtmlContent ? (
+                    <div class="prose prose-slate max-w-none text-slate-700 leading-relaxed text-sm sm:text-base" set:html={news.content}></div>
+                ) : (
+                    <div class="space-y-4 text-slate-700 leading-relaxed text-sm sm:text-base">
+                        {formattedParagraphs.map((para) => (
+                            <p class="whitespace-pre-line">{para}</p>
+                        ))}
+                    </div>
+                )}
+
+                <!-- Gallery -->
+                {news.gallery.length > 0 && (
+                    <div class="space-y-3 pt-2 border-t border-slate-100">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-base text-emerald-700">photo_library</span>
+                            Galeri Dokumentasi ({news.gallery.length} foto)
+                        </h3>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            {news.gallery.map((imgUrl) => (
+                                <a href={imgUrl} target="_blank" rel="noopener" class="aspect-video rounded-xl overflow-hidden bg-slate-100 block">
+                                    <img
+                                        src={imgUrl}
+                                        alt={`Galeri ${news.title}`}
+                                        class="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                                        onerror="this.parentElement.remove()"
+                                    />
+                                </a>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                <!-- Share Bar (Salin Tautan + Bagikan ke WhatsApp) -->
+                <div class="p-5 sm:p-6 bg-slate-900 text-white rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h4 class="font-bold text-sm sm:text-base text-amber-300">Bagikan Kabar Kebaikan Ini</h4>
+                        <p class="text-xs text-slate-300">Sebarkan tautan artikel ini agar lebih banyak masyarakat mengetahui amanah umat.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 shrink-0">
+                        <button
+                            type="button"
+                            id="copy-news-link-btn"
+                            data-url={canonicalUrl}
+                            class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all"
+                        >
+                            <span class="material-symbols-outlined text-base">content_copy</span>
+                            <span id="copy-news-link-label">Salin Tautan</span>
+                        </button>
+                        <button
+                            type="button"
+                            id="share-news-wa-btn"
+                            data-slug={news.slug}
+                            data-title={news.title}
+                            data-excerpt={metaDescription}
+                            class="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1fa851] text-white font-bold text-xs flex items-center gap-1.5 shadow-md cursor-pointer transition-all"
+                        >
+                            <span class="material-symbols-outlined text-base">share</span>
+                            <span>Bagikan ke WhatsApp</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Related Program / Donation CTA at End of Article -->
+                <div class="p-5 sm:p-6 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Dukung Program Terkait</span>
+                        <h4 class="font-extrabold text-sm sm:text-base text-emerald-950">
+                            {news.relatedProgramSlug ? `Ikut Berkontribusi untuk Program ${news.relatedProgramSlug.replace(/-/g, ' ')}` : 'Mari Ambil Bagian dalam Program Kebaikan WIZ Babel'}
+                        </h4>
+                        <p class="text-xs text-emerald-800/80">Salurkan zakat, infak, atau sedekah Anda secara amanah dan transparan.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 shrink-0">
+                        <a
+                            href={relatedDonateHref}
+                            class="px-5 py-2.5 rounded-xl bg-[#F7941D] hover:bg-[#ea7e00] text-white font-extrabold text-xs shadow-sm transition-colors"
+                        >
+                            Donasi Sekarang
+                        </a>
+                        <a
+                            href="/program"
+                            class="px-4 py-2.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs transition-colors"
+                        >
+                            Lihat Program
+                        </a>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Sidebar -->
+            <aside class="lg:col-span-4 space-y-6">
+                <div class="bg-gradient-to-br from-emerald-900 to-slate-900 text-white rounded-3xl p-6 shadow-xl space-y-4">
+                    <span class="text-xs font-bold text-amber-300 uppercase tracking-wider block">Mari Mengambil Peran</span>
+                    <h3 class="font-bold text-lg text-white">Ikut Berdonasi Bersama WIZ Bangka Belitung</h3>
+                    <p class="text-xs text-emerald-100 leading-relaxed">
+                        Salurkan kepedulian Anda untuk mendukung program dakwah, pendidikan, sosial, kesehatan, dan ekonomi umat.
+                    </p>
+                    <a
+                        href={relatedDonateHref}
+                        class="w-full py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-center text-xs block shadow-md transition-all"
+                    >
+                        Donasi Sekarang
+                    </a>
+                </div>
+
+                {otherNews.length > 0 && (
+                    <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-4">
+                        <h3 class="font-bold text-slate-900 text-base pb-3 border-b border-slate-100 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-emerald-600">newspaper</span>
+                            Berita Lainnya
+                        </h3>
+                        <div class="space-y-3">
+                            {otherNews.map((item) => (
+                                <a href={`/berita/${encodeURIComponent(item.slug)}`} class="group block space-y-1 hover:bg-slate-50 p-2 rounded-xl transition-colors">
+                                    <span class="text-[11px] text-emerald-700 font-bold">{item.category} • {formatDate(item.eventDate || item.publishedAt || item.createdAt)}</span>
+                                    <h4 class="text-xs font-bold text-slate-800 line-clamp-2 group-hover:text-emerald-800 transition-colors">
+                                        {item.title}
+                                    </h4>
+                                </a>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </aside>
+
+        </div>
+    </div>
+</BaseLayout>
+
+<script>
+    import { getActiveAffiliate } from '../../lib/affiliate-tracker';
+
+    const copyBtn = document.getElementById('copy-news-link-btn');
+    const copyLabel = document.getElementById('copy-news-link-label');
+    if (copyBtn) {
+        copyBtn.addEventListener('click', async () => {
+            const ref = getActiveAffiliate();
+            const rawUrl = copyBtn.getAttribute('data-url') || window.location.href;
+            const shareUrl = `${rawUrl}${ref && !rawUrl.includes('ref=') ? `?ref=${encodeURIComponent(ref)}` : ''}`;
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                if (copyLabel) copyLabel.textContent = 'Tautan Disalin!';
+                setTimeout(() => { if (copyLabel) copyLabel.textContent = 'Salin Tautan'; }, 2000);
+            } catch (_) {
+                window.prompt('Salin tautan berita ini:', shareUrl);
+            }
+        });
+    }
+
+    const shareBtn = document.getElementById('share-news-wa-btn');
+    if (shareBtn) {
+        shareBtn.addEventListener('click', () => {
+            const slug = shareBtn.getAttribute('data-slug') || '';
+            const title = shareBtn.getAttribute('data-title') || 'Berita WIZ Bangka Belitung';
+            const excerpt = shareBtn.getAttribute('data-excerpt') || '';
+            const ref = getActiveAffiliate();
+            const baseUrl = window.location.origin || 'https://www.wizbangkabelitung.or.id';
+            const shareUrl = `${baseUrl}/berita/${encodeURIComponent(slug)}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`;
+            const shortSummary = excerpt.length > 120 ? excerpt.slice(0, 117).trimEnd() + '...' : excerpt;
+            const msg = `${title}\n${shortSummary ? shortSummary + '\n' : ''}\nBaca selengkapnya:\n${shareUrl}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        });
+    }
+</script>

@@ -3,13 +3,21 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PublicProgramCard from '../components/cards/PublicProgramCard.astro';
 import ProgramFundingSummary from '../components/cards/ProgramFundingSummary.astro';
 import { fetchLivePublicStats, fetchLiveActivePrograms, formatIdr } from '../lib/public-live-data';
+import { fetchAllNews } from '../lib/fetch-news';
 
 Astro.response.headers.set('Cache-Control', 'no-store, must-revalidate');
 
-const liveStats = await fetchLivePublicStats(2027);
-const liveActivePrograms = await fetchLiveActivePrograms(2027);
+const [liveStats, liveActivePrograms, liveNewsList] = await Promise.all([
+    fetchLivePublicStats(2027),
+    fetchLiveActivePrograms(2027),
+    fetchAllNews({ includeDrafts: false, limit: 6 }),
+]);
 const homeFeaturedPrograms = liveActivePrograms.filter(p => p.featured || p.urgent).slice(0, 6);
 const homeDisplayPrograms = homeFeaturedPrograms.length > 0 ? homeFeaturedPrograms : liveActivePrograms.slice(0, 6);
+const fmtNewsDate = (d: string) => {
+    try { return new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return d || ''; }
+};
+const newsBranchText = (b: string) => b === 'PKP' ? 'Pangkalpinang' : (b === 'SUNGAILIAT' ? 'Sungailiat' : 'Bangka Belitung');
 
 const homePillarBadge: Record<string, string> = {
     DAKWAH: 'bg-emerald-700',
@@ -423,7 +431,48 @@ const homePillarLabel: Record<string, string> = {
                 </a>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8" id="public-news-grid">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8" id="public-news-grid" data-ssr-news="1">
+                {liveNewsList.length === 0 ? (
+                    <div class="col-span-1 md:col-span-3 text-center py-xl bg-surface-container-low rounded-2xl border border-dashed border-outline-variant/50 p-lg space-y-sm">
+                        <span class="material-symbols-outlined text-4xl text-primary/60">feed</span>
+                        <p class="font-headline-md text-on-surface font-bold">Belum Ada Berita Terbaru</p>
+                        <p class="font-caption text-caption text-on-surface-variant max-w-md mx-auto">Dokumentasi kegiatan dan berita penyaluran yang dipublikasikan admin akan otomatis tampil di sini.</p>
+                    </div>
+                ) : liveNewsList.map((n) => (
+                    <article class="bg-surface rounded-2xl overflow-hidden shadow-level-1 hover:shadow-level-2 hover:-translate-y-1 transition-all border border-surface-variant flex flex-col group">
+                        <a href={`/berita/${encodeURIComponent(n.slug)}`} class="relative aspect-[4/3] overflow-hidden bg-surface-container block w-full">
+                            <img src={n.imageUrl || '/assets/images/foto-utama-wiz.jpg'} onerror="this.onerror=null; this.src='/assets/images/foto-utama-wiz.jpg';" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 block" alt={n.title} loading="lazy" />
+                            <span class="absolute top-3 left-3 bg-[#006834] text-white text-[11px] px-3 py-1 rounded-full font-bold shadow-sm">{n.category}</span>
+                            <span class="absolute bottom-3 left-3 bg-black/70 text-white text-[10px] px-2.5 py-0.5 rounded-full font-semibold">{newsBranchText(n.branchCode)}</span>
+                            {n.gallery.length > 0 && (
+                                <span class="absolute bottom-3 right-3 bg-black/75 text-white text-[11px] px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-xs">collections</span>
+                                    <span>+{n.gallery.length} foto</span>
+                                </span>
+                            )}
+                        </a>
+                        <div class="p-4 sm:p-5 flex flex-col flex-grow space-y-2">
+                            <div class="flex items-center text-[#006834] text-xs font-semibold gap-1.5 flex-wrap">
+                                <span class="material-symbols-outlined text-sm">event</span>
+                                <span>{fmtNewsDate(n.eventDate || n.publishedAt || n.createdAt)}</span>
+                                <span class="text-slate-400">• {n.author}</span>
+                            </div>
+                            <h3 class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#008444] transition-colors line-clamp-2 leading-snug">
+                                <a href={`/berita/${encodeURIComponent(n.slug)}`}>{n.title}</a>
+                            </h3>
+                            <p class="text-xs sm:text-[13px] text-slate-600 line-clamp-3 flex-grow leading-relaxed">{n.excerpt}</p>
+                            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                                <a href={`/berita/${encodeURIComponent(n.slug)}`} class="text-[#008444] text-xs font-bold flex items-center gap-1 hover:underline cursor-pointer">
+                                    <span>Baca Selengkapnya</span>
+                                    <span class="material-symbols-outlined text-sm">arrow_forward</span>
+                                </a>
+                                <button type="button" class="home-news-wa-btn text-slate-400 hover:text-[#25D366] transition-colors p-1.5 rounded-lg flex items-center justify-center cursor-pointer hover:bg-slate-100" data-title={n.title} data-slug={n.slug} title="Bagikan ke WhatsApp">
+                                    <span class="material-symbols-outlined text-base">share</span>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                ))}
             </div>
 
             <div class="flex justify-center pt-2">
@@ -485,34 +534,25 @@ const homePillarLabel: Record<string, string> = {
             }
         }
 
-        let isFetchingHomeNews = false;
-        async function fetchFreshNewsDirectly() {
-            if (isFetchingHomeNews) return;
-            isFetchingHomeNews = true;
-            try {
-                if (window.wizStore && window.wizStore.news) {
-                    const cur = window.wizStore.news.getAll();
-                    if (Array.isArray(cur) && cur.length > 0) {
-                        renderPublicNews();
-                        return;
-                    }
-                }
-
-                const syncRes = await fetch('/api/sync');
-                if (syncRes.ok) {
-                    const json = await syncRes.json();
-                    const newsArr = json.data ? json.data.news : json.news;
-                    if (Array.isArray(newsArr) && newsArr.length > 0) {
-                        localStorage.setItem('wiz_news', JSON.stringify(newsArr));
-                        renderPublicNews();
-                    }
-                }
-            } catch(e) {} finally {
-                isFetchingHomeNews = false;
-            }
+        function fetchFreshNewsDirectly() {
+            // Grid #public-news-grid dirender SSR langsung dari Supabase `news_articles` (status = 'PUBLISHED').
+            // Binding tombol Share WA dilakukan di renderPublicNews().
+            renderPublicNews();
         }
 
         function renderPublicNews() {
+            document.querySelectorAll('.home-news-wa-btn').forEach(btn => {
+                if (btn.getAttribute('data-bound') === '1') return;
+                btn.setAttribute('data-bound', '1');
+                btn.addEventListener('click', () => {
+                    const title = btn.getAttribute('data-title') || 'Berita WIZ Bangka Belitung';
+                    const slug = btn.getAttribute('data-slug') || '';
+                    const url = `${window.location.origin}/berita/${encodeURIComponent(slug)}`;
+                    const msg = `${title}\n\nBaca selengkapnya:\n${url}`;
+                    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+                });
+            });
+            return;
             if (!window.wizStore) return;
             const allPublished = wizStore.news.getPublished();
             const publishedNews = (allPublished || []).slice(0, 6);
