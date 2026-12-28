@@ -1765,9 +1765,9 @@
                 </div>
             </div>
 
-            <!-- Panel Baru: Baseline Uji Coba 1 Bulan KPI (PENDING / APPROVED / REJECTED + Audit) -->
+            <!-- Panel Baru: Baseline Uji Coba 1 Bulan KPI (Langsung APPROVED oleh Admin + Audit) -->
             <div id="kpi-trial-wrapper" class="space-y-lg">
-                <!-- Panel A: Antrean Verifikasi Pengajuan KPI -->
+                <!-- Panel A: Riwayat Input & Kontrol Aktivitas KPI -->
                 <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-blue-200/80 overflow-hidden">
                     <div
                         class="p-lg border-b border-outline-variant/20 bg-blue-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
@@ -1775,21 +1775,20 @@
                             <h3
                                 class="font-headline-md text-base font-bold text-primary flex items-center gap-2 flex-wrap">
                                 <span class="material-symbols-outlined text-blue-700">verified_user</span>
-                                <span>Antrean Verifikasi Aktivitas KPI</span>
+                                <span>Riwayat Input &amp; Kontrol Aktivitas KPI</span>
                                 <span id="kpi-pending-count-badge"
-                                    class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">0
-                                    Pending</span>
+                                    class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">0
+                                    Aktivitas</span>
                             </h3>
-                            <p class="font-caption text-caption text-on-surface-variant">Setiap pengajuan KPI berstatus
-                                awal <strong>PENDING</strong> dan baru dihitung ke skor akhir setelah
-                                <strong>APPROVED</strong> oleh admin.</p>
+                            <p class="font-caption text-caption text-on-surface-variant">Input oleh admin langsung berstatus
+                                <strong>APPROVED</strong> dan masuk skor akhir. Admin tetap dapat melakukan <strong>Adjust</strong> atau <strong>Reject</strong> kapan saja dengan catatan audit.</p>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <select id="kpi-entry-status-filter" onchange="renderKpiTrialPanels()"
                                 class="text-xs bg-surface border border-outline-variant rounded-lg px-3 py-1.5 font-bold outline-none focus:border-primary">
                                 <option value="ALL">Semua Status</option>
-                                <option value="PENDING">PENDING</option>
                                 <option value="APPROVED">APPROVED</option>
+                                <option value="PENDING">PENDING</option>
                                 <option value="REJECTED">REJECTED</option>
                             </select>
                             <button type="button" onclick="loadKpiTrialSection(null, true)"
@@ -1798,7 +1797,7 @@
                         </div>
                     </div>
                     <div id="kpi-entries-panel" class="p-md overflow-x-auto">
-                        <p class="text-xs text-on-surface-variant italic">Memuat antrean verifikasi KPI...</p>
+                        <p class="text-xs text-on-surface-variant italic">Memuat riwayat aktivitas KPI...</p>
                     </div>
                 </div>
 
@@ -3252,11 +3251,11 @@
                     <h3 id="kpi-modal-title"
                         class="font-headline-md text-body-lg font-bold text-primary flex items-center gap-xs">
                         <span class="material-symbols-outlined text-primary">fact_check</span>
-                        <span>Form Pengajuan Aktivitas &amp; KPI (Status Awal: PENDING)</span>
+                        <span>Form Input Aktivitas &amp; KPI Mitra</span>
                     </h3>
                     <p class="font-caption text-xs text-on-surface-variant mt-0.5">Menggunakan master aturan poin uji
-                        coba 1 bulan untuk pembagian Pool Pengurus Aktif (10% KPI). Poin baru dihitung setelah
-                        <strong>APPROVED</strong>.</p>
+                        coba 1 bulan untuk pembagian Pool Pengurus Aktif (10% KPI). Poin langsung aktif
+                        (<strong>APPROVED</strong>) &amp; tercatat di audit log.</p>
                 </div>
                 <button type="button" onclick="closeKpiModal()"
                     class="text-outline hover:text-on-surface p-1 rounded-lg hover:bg-surface-container transition-colors"><span
@@ -3360,19 +3359,19 @@
                     </div>
                 </div>
 
-                <!-- Live Preview Bar: Total Points Requested -->
+                <!-- Live Preview Bar: Total Points Saved -->
                 <div
-                    class="p-md rounded-xl bg-gradient-to-r from-amber-50 via-blue-50 to-emerald-50 border border-primary/20 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-sm">
+                    class="p-md rounded-xl bg-gradient-to-r from-emerald-50 via-teal-50 to-blue-50 border border-emerald-200/80 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-sm">
                     <div class="flex items-center gap-2">
                         <div
-                            class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-base">
-                            <span class="material-symbols-outlined text-lg">hourglass_top</span>
+                            class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-base">
+                            <span class="material-symbols-outlined text-lg">check_circle</span>
                         </div>
                         <div>
-                            <span class="text-[11px] text-on-surface-variant font-semibold block">Estimasi Pengajuan
-                                (Status Awal: <strong class="text-amber-800">PENDING</strong>)</span>
-                            <span id="kpi-preview-breakdown" class="text-[10px] text-outline">Baru dihitung ke skor
-                                akhir setelah disetujui admin.</span>
+                            <span class="text-[11px] text-on-surface-variant font-semibold block">Total Poin KPI
+                                (Langsung Disetujui)</span>
+                            <span id="kpi-preview-breakdown" class="text-[10px] text-outline">Langsung masuk ke rekap
+                                bulanan &amp; tercatat di audit log.</span>
                         </div>
                     </div>
                     <div class="text-right flex items-baseline gap-1.5 self-end sm:self-auto">
@@ -3384,8 +3383,8 @@
                 <!-- Buttons -->
                 <div class="flex gap-md pt-sm">
                     <button type="submit" id="btn-kpi-submit"
-                        class="flex-1 bg-primary text-on-primary py-3 rounded-xl font-label-md text-label-md font-bold hover:bg-primary-container transition-all shadow-md cursor-pointer">Ajukan
-                        Aktivitas KPI (PENDING)</button>
+                        class="flex-1 bg-primary text-on-primary py-3 rounded-xl font-label-md text-label-md font-bold hover:bg-primary-container transition-all shadow-md cursor-pointer">Simpan
+                        Poin KPI</button>
                     <button type="button" onclick="closeKpiModal()"
                         class="px-lg py-3 border border-outline-variant rounded-xl font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low transition-colors cursor-pointer">Batal</button>
                 </div>
@@ -4691,7 +4690,7 @@
     <script src="assets/js/supabase-client.js?v=20261227_3"></script>
     <script src="assets/js/allocation-engine.js?v=20261226_1"></script>
     <script src="assets/js/program-allocations-engine.js?v=20261227_3"></script>
-    <script src="assets/js/kpi-engine.js?v=20261228_1"></script>
+    <script src="assets/js/kpi-engine.js?v=20261228_2"></script>
     <script src="assets/js/admin-store.js?v=20261228_1"></script>
 
     <script>
@@ -11582,7 +11581,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             const audits = (ps && Array.isArray(ps.auditLogs)) ? ps.auditLogs : [];
 
             const pendingTotal = entries.filter(e => e.status === 'PENDING').length;
-            if (pendingBadge) pendingBadge.textContent = `${pendingTotal} Pending`;
+            if (pendingBadge) pendingBadge.textContent = pendingTotal > 0 ? `${pendingTotal} Pending • ${entries.length} Total` : `${entries.length} Aktivitas`;
 
             const statusFilter = document.getElementById('kpi-entry-status-filter')?.value || 'ALL';
             const filteredEntries = statusFilter === 'ALL' ? entries : entries.filter(e => e.status === statusFilter);
@@ -11612,7 +11611,12 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                                     <button type="button" onclick="reviewKpiEntryPrompt('${escapeHtml(e.id)}','APPROVE_ADJUST',${Number(e.requested_points) || 0},${e.rule_code === 'CUSTOM' ? 'true' : 'false'})" class="px-2 py-1 rounded bg-blue-600 text-white text-[10px] font-bold hover:bg-blue-700 cursor-pointer">Adjust</button>
                                     <button type="button" onclick="reviewKpiEntryPrompt('${escapeHtml(e.id)}','REJECT',${Number(e.requested_points) || 0},${e.rule_code === 'CUSTOM' ? 'true' : 'false'})" class="px-2 py-1 rounded bg-rose-600 text-white text-[10px] font-bold hover:bg-rose-700 cursor-pointer">Reject</button>
                                   </div>`
-                        : `<span class="text-[10px] text-on-surface-variant italic">${escapeHtml(e.review_note || (e.reviewed_by ? 'Oleh ' + e.reviewed_by : '-'))}</span>`;
+                        : (e.status === 'APPROVED'
+                            ? `<div class="inline-flex gap-1 flex-wrap justify-end items-center">
+                                    <button type="button" onclick="reviewKpiEntryPrompt('${escapeHtml(e.id)}','APPROVE_ADJUST',${Number(e.approved_points || e.requested_points) || 0},${e.rule_code === 'CUSTOM' ? 'true' : 'false'})" class="px-2 py-1 rounded border border-blue-300 bg-blue-50 text-blue-800 text-[10px] font-bold hover:bg-blue-100 cursor-pointer">Adjust</button>
+                                    <button type="button" onclick="reviewKpiEntryPrompt('${escapeHtml(e.id)}','REJECT',${Number(e.approved_points || e.requested_points) || 0},${e.rule_code === 'CUSTOM' ? 'true' : 'false'})" class="px-2 py-1 rounded border border-rose-300 bg-rose-50 text-rose-800 text-[10px] font-bold hover:bg-rose-100 cursor-pointer">Batalkan</button>
+                                  </div>`
+                            : `<span class="text-[10px] text-on-surface-variant italic">${escapeHtml(e.review_note || (e.reviewed_by ? 'Oleh ' + e.reviewed_by : '-'))}</span>`);
                     return `<tr>
                                 <td class="p-2 whitespace-nowrap font-mono text-[11px]">${escapeHtml(e.activity_date || e.periode_bulan)}</td>
                                 <td class="p-2 font-semibold">${escapeHtml(getMitraDisplayName(e.mitra_id))}</td>
@@ -11884,19 +11888,19 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                 const max = Number(rule.suggested_max_points ?? 40);
                 if (rangeWarn) {
                     if (pts > 0 && (pts < min || pts > max)) {
-                        rangeWarn.textContent = `Perhatian: poin ${pts} berada di luar rentang saran (${min}–${max} poin). Tetap bisa diajukan sebagai PENDING untuk ditinjau admin.`;
+                        rangeWarn.textContent = `Perhatian: poin ${pts} berada di luar rentang saran (${min}–${max} poin). Tetap bisa disimpan langsung dengan catatan bukti.`;
                         rangeWarn.classList.remove('hidden');
                     } else {
                         rangeWarn.classList.add('hidden');
                     }
                 }
-                if (breakdownEl) breakdownEl.textContent = `CUSTOM (wajib label & bukti) — baru dihitung setelah APPROVED`;
+                if (breakdownEl) breakdownEl.textContent = `CUSTOM (wajib label & bukti) — langsung masuk rekap`;
             } else {
                 if (rangeWarn) rangeWarn.classList.add('hidden');
                 const qty = Math.max(1, Number(document.getElementById('kpi-qty-std')?.value) || 1);
                 const unitPts = rule ? Number(rule.default_points || 0) : 0;
                 total = qty * unitPts;
-                if (breakdownEl) breakdownEl.textContent = `${rule ? rule.label : code}: ${qty}x × ${unitPts} pt — status awal PENDING`;
+                if (breakdownEl) breakdownEl.textContent = `${rule ? rule.label : code}: ${qty}x × ${unitPts} pt — langsung masuk rekap`;
             }
             if (totalEl) totalEl.textContent = String(total);
         }
@@ -11932,7 +11936,7 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.textContent = 'Mengajukan (PENDING)...';
+                submitBtn.textContent = 'Menyimpan Poin KPI...';
             }
 
             try {
@@ -11947,9 +11951,10 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                 renderKpiTrialPanels(periodeBulan);
                 renderReferralsSection({ skipKpiFetch: true });
 
-                const msg = `Pengajuan KPI (${entry.rule_code} • ${entry.requested_points} pt) tersimpan dengan status PENDING.` + (warning ? `\n\n${warning}` : '');
+                const finalPts = entry.status === 'APPROVED' ? (entry.approved_points || entry.requested_points) : entry.requested_points;
+                const msg = `Poin KPI (${entry.rule_code} • ${finalPts} pt) berhasil disimpan & langsung aktif (${entry.status}).` + (warning ? `\n\n${warning}` : '');
                 if (typeof showAdminToast === 'function') {
-                    showAdminToast('Pengajuan KPI Tersimpan (PENDING)', msg, 'success');
+                    showAdminToast('Poin KPI Berhasil Disimpan', msg, 'success');
                 } else {
                     alert(msg);
                 }

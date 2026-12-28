@@ -216,7 +216,36 @@ export default async function handler(req, res) {
                 });
             }
 
-            return res.status(200).json({ data: parsed, error: null });
+            // Auto-approve saat input dilakukan langsung oleh Admin (tidak perlu kerja dua kali)
+            let finalData = parsed;
+            if (action === 'submit_entry' && finalData && finalData.id && finalData.status === 'PENDING' && payload.auto_approve !== false) {
+                const approveRes = await fetch(`${SUPABASE_URL}/rpc/review_kpi_entry`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        p_entry_id: finalData.id,
+                        p_decision: 'APPROVE',
+                        p_adjusted_points: null,
+                        p_review_note: 'Langsung disetujui saat diinput Admin',
+                        p_reviewed_by: payload.submitted_by || 'admin'
+                    })
+                });
+                const approveText = await approveRes.text();
+                let approveParsed = null;
+                try { approveParsed = approveText ? JSON.parse(approveText) : null; } catch (_) {}
+                if (!approveRes.ok) {
+                    const aMsg = (approveParsed && (approveParsed.message || approveParsed.error))
+                        ? (approveParsed.message || approveParsed.error)
+                        : (approveText || `HTTP ${approveRes.status}`);
+                    return res.status(approveRes.status).json({
+                        data: finalData,
+                        error: { status: approveRes.status, message: `KPI tersimpan sebagai PENDING, namun gagal auto-approve: ${aMsg}` }
+                    });
+                }
+                finalData = approveParsed || finalData;
+            }
+
+            return res.status(200).json({ data: finalData, error: null });
         } catch (err) {
             return res.status(500).json({
                 data: null,

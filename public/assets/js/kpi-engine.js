@@ -171,11 +171,11 @@
             const min = Number(rule.suggested_min_points ?? 5);
             const max = Number(rule.suggested_max_points ?? 40);
             if (pts < min || pts > max) {
-                warning = `Catatan: poin ${pts} berada di luar rentang saran (${min}-${max} poin) dan tetap diajukan sebagai PENDING untuk ditinjau admin.`;
+                warning = `Catatan: poin ${pts} berada di luar rentang saran (${min}-${max} poin) dan tetap disimpan langsung.`;
             }
         }
 
-        const saved = await callMutation('submit_entry', payload, 'mengajukan aktivitas KPI');
+        const saved = await callMutation('submit_entry', { ...payload, auto_approve: true }, 'menyimpan aktivitas KPI');
         await fetchPeriodData(payload.periode_bulan, { includeAudit: true });
         return { entry: saved, warning };
     }
