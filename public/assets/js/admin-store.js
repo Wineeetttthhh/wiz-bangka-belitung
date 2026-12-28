@@ -6742,11 +6742,17 @@
             const fixRatePercent = Number(ref?.defaultRate || ref?.rate || (typeof window !== 'undefined' && window.wizAllocationEngine ? window.wizAllocationEngine.getDefaultMitraRate(filterMonth) : 10));
             const monthEarnedFee = Math.round(monthTotalAmount * (fixRatePercent / 100));
 
-            // 2. Fetch KPI record for this mitra
-            const kpiRecord = (typeof kpiMitra !== 'undefined' && kpiMitra.getByMitraAndPeriod)
-                ? kpiMitra.getByMitraAndPeriod(ref ? ref.id : mitraId, filterMonth)
-                : null;
-            const kpiPoints = kpiRecord ? Number(kpiRecord.totalPoin || kpiRecord.total_poin || 0) : 0;
+            // 2. Fetch KPI record/score (periode >= 2027-01 hanya menghitung poin APPROVED dari kpi_entries; arsip <= 2026-12 tetap legacy)
+            const isTrialKpiPeriod = typeof window !== 'undefined' && window.wizKpiEngine && window.wizKpiEngine.isTrialPeriod(filterMonth);
+            const kpiApprovedSummary = isTrialKpiPeriod ? window.wizKpiEngine.getApprovedSummaryForMitra(ref ? ref.id : mitraId, filterMonth) : null;
+            const kpiRecord = isTrialKpiPeriod
+                ? kpiApprovedSummary
+                : ((typeof kpiMitra !== 'undefined' && kpiMitra.getByMitraAndPeriod)
+                    ? kpiMitra.getByMitraAndPeriod(ref ? ref.id : mitraId, filterMonth)
+                    : null);
+            const kpiPoints = isTrialKpiPeriod
+                ? (kpiApprovedSummary ? Number(kpiApprovedSummary.approved_points_total || 0) : 0)
+                : (kpiRecord ? Number(kpiRecord.totalPoin || kpiRecord.total_poin || 0) : 0);
 
             // 3. Pool Wilayah calculation (Menggunakan Brankas Wilayah aktif: otomatis atau diedit manual)
             const poolSummary = (typeof kpiMitra !== 'undefined' && kpiMitra.getPoolSummary)
@@ -7119,9 +7125,13 @@
             const final_pool_sungailiat = Math.max(0, final_ops_sungailiat - fee6PercentSungailiat);
             const totalPoolWilayah = final_pool_pkp + final_pool_sungailiat;
 
-            // 2. Fetch all KPI records for this month
-            const monthKpiList = this.getByPeriod(filterMonth);
-            const totalGlobalPoints = monthKpiList.reduce((sum, k) => sum + (Number(k.totalPoin || k.total_poin) || 0), 0);
+            // 2. Fetch all KPI points (periode >= 2027-01 hanya APPROVED dari kpi_entries; arsip <= 2026-12 tetap legacy)
+            const isTrialKpiPeriod = typeof window !== 'undefined' && window.wizKpiEngine && window.wizKpiEngine.isTrialPeriod(filterMonth);
+            const trialGlobalPts = isTrialKpiPeriod ? window.wizKpiEngine.getApprovedTotalGlobalPoints(filterMonth) : null;
+            const monthKpiList = isTrialKpiPeriod ? ((window.wizKpiEngine.getPeriodState(filterMonth)?.summary) || []) : this.getByPeriod(filterMonth);
+            const totalGlobalPoints = isTrialKpiPeriod
+                ? (trialGlobalPts !== null ? trialGlobalPts : 0)
+                : monthKpiList.reduce((sum, k) => sum + (Number(k.totalPoin || k.total_poin) || 0), 0);
             const pointValue = totalGlobalPoints > 0 ? (totalPoolWilayah / totalGlobalPoints) : 0;
 
             return {
