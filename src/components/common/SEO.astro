@@ -3,6 +3,12 @@ export interface Props {
     title?: string;
     description?: string;
     image?: string;
+    imageType?: string;
+    imageWidth?: number | string;
+    imageHeight?: number | string;
+    imageAlt?: string;
+    siteName?: string;
+    locale?: string;
     url?: string;
     type?: string;
     keywords?: string;
@@ -12,14 +18,22 @@ const {
     title = 'WIZ Bangka Belitung - Tebarkan Kebaikan Hingga Pelosok',
     description = 'Wahdah Inspirasi Zakat (WIZ) Bangka Belitung - Lembaga Amil Zakat Terpercaya. Melayani Zakat, Infak, Sedekah & Wakaf untuk kemandirian ummat di Bangka Belitung.',
     image = 'https://www.wizbangkabelitung.or.id/assets/images/foto-utama-wiz.jpg',
+    imageType = '',
+    imageWidth = '1200',
+    imageHeight = '630',
+    imageAlt,
+    siteName = 'WIZ Bangka Belitung',
+    locale = 'id_ID',
     url = 'https://www.wizbangkabelitung.or.id',
     type = 'website',
     keywords = 'WIZ Bangka Belitung, Wahdah Inspirasi Zakat, Donasi Bangka, Zakat Babel, Sedekah Bangka Belitung, Zakat Maal, Beasiswa Tahfidz, Laznas Bangka'
 } = Astro.props;
 
 const siteTitle = title.includes('WIZ') ? title : `${title} | WIZ Bangka Belitung`;
+const resolvedImageAlt = imageAlt || siteTitle;
 const cleanImgPath = image ? (image.startsWith('/') ? image : `/${image}`) : '/assets/images/foto-utama-wiz.jpg';
 const fullImageUrl = image.startsWith('http://') || image.startsWith('https://') ? image : `https://www.wizbangkabelitung.or.id${cleanImgPath}`;
+const showWidthHeight = String(imageWidth || '').trim() !== '' && String(imageHeight || '').trim() !== '';
 ---
 
 <!-- Global Metadata -->
@@ -36,15 +50,17 @@ const fullImageUrl = image.startsWith('http://') || image.startsWith('https://')
 
 <!-- Open Graph / Facebook / WhatsApp -->
 <meta property="og:type" content={type} />
-<meta property="og:site_name" content="WIZ Bangka Belitung" />
+<meta property="og:site_name" content={siteName} />
+<meta property="og:locale" content={locale} />
 <meta property="og:url" content={url} />
 <meta property="og:title" content={siteTitle} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={fullImageUrl} />
 <meta property="og:image:secure_url" content={fullImageUrl} />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content={siteTitle} />
+{imageType && <meta property="og:image:type" content={imageType} />}
+{showWidthHeight && <meta property="og:image:width" content={String(imageWidth)} />}
+{showWidthHeight && <meta property="og:image:height" content={String(imageHeight)} />}
+<meta property="og:image:alt" content={resolvedImageAlt} />
 
 <!-- Twitter / X Cards -->
 <meta name="twitter:card" content="summary_large_image" />

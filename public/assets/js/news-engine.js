@@ -13,6 +13,7 @@
     const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
     const MAX_RAW_BYTES = 15 * 1024 * 1024; // 15 MB input raw sebelum kompresi
     const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB batas server/bucket
+    const TARGET_OG_BYTES = 280 * 1024; // Target <= 280 KB agar WhatsApp Status/Chat selalu merender preview foto asli
     const MAX_WIDTH = 1600;
     const UPLOAD_TIMEOUT_MS = 25000;
     const SAVE_TIMEOUT_MS = 15000;
@@ -73,19 +74,44 @@
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, w, h);
 
-                        // Gunakan JPEG agar 100% kompatibel dengan OG image generator (Jimp) & WhatsApp fast-path (<400KB)
+                        // Gunakan JPEG & kompres progresif hingga <= 280 KB agar 100% kompatibel dengan OG WhatsApp & preview cepat
                         const outputMime = 'image/jpeg';
-                        let dataUrl = canvas.toDataURL(outputMime, quality);
-                        let estBytes = Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75);
-                        // Fallback kualitas lebih rendah jika masih > 5 MB
-                        if (estBytes > MAX_UPLOAD_BYTES) {
-                            dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                        const steps = [
+                            { maxW: maxWidth, q: quality },
+                            { maxW: maxWidth, q: 0.74 },
+                            { maxW: maxWidth, q: 0.65 },
+                            { maxW: Math.min(maxWidth, 1200), q: 0.72 },
+                            { maxW: Math.min(maxWidth, 1200), q: 0.62 },
+                            { maxW: Math.min(maxWidth, 1000), q: 0.58 }
+                        ];
+                        let dataUrl = '';
+                        let estBytes = Infinity;
+                        let outW = w;
+                        let outH = h;
+                        for (const step of steps) {
+                            const scaleW = img.naturalWidth || img.width;
+                            const scaleH = img.naturalHeight || img.height;
+                            let curW = scaleW;
+                            let curH = scaleH;
+                            if (curW > step.maxW) {
+                                curH = Math.round((curH * step.maxW) / curW);
+                                curW = step.maxW;
+                            }
+                            if (canvas.width !== curW || canvas.height !== curH) {
+                                canvas.width = curW;
+                                canvas.height = curH;
+                                ctx.drawImage(img, 0, 0, curW, curH);
+                            }
+                            dataUrl = canvas.toDataURL(outputMime, step.q);
                             estBytes = Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75);
+                            outW = curW;
+                            outH = curH;
+                            if (estBytes <= TARGET_OG_BYTES) break;
                         }
                         if (estBytes > MAX_UPLOAD_BYTES) {
                             return reject(new Error(`Hasil kompresi masih ${(estBytes / 1024 / 1024).toFixed(2)} MB (> 5 MB). Pilih gambar dengan dimensi lebih kecil.`));
                         }
-                        resolve({ dataUrl, mimeType: 'image/jpeg', width: w, height: h, sizeBytes: estBytes });
+                        resolve({ dataUrl, mimeType: 'image/jpeg', width: outW, height: outH, sizeBytes: estBytes });
                     } catch (err) {
                         reject(new Error('Gagal mengompresi gambar: ' + (err?.message || err)));
                     }

@@ -227,9 +227,14 @@ export default async function handler(req, res) {
         return res.status(404).send('Image not found');
     }
 
-    // ─── 2. DEDICATED HIGH-SPEED OG IMAGE URL (WHATSAPP STANDARD 1200x630 < 300KB) ───
-    let directOgImage = `${origin}/api/og-image?type=news&id=${encodeURIComponent(article.id)}`;
-    if (primaryImg && !primaryImg.startsWith('data:image/')) {
+    // ─── 2. DIRECT SUPABASE NEWS-MEDIA JPEG OR VERSIONED OG PROXY ─────────────────
+    const isDirectStorageJpeg = /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\/news-media\/.+\.jpe?g(\?.*)?$/i.test(primaryImg);
+    const updatedTs = Date.parse(article.updatedAt || article.updated_at || article.createdAt || article.created_at || '');
+    const versionTag = Number.isFinite(updatedTs) ? String(Math.floor(updatedTs / 1000)) : '1';
+    let directOgImage = isDirectStorageJpeg
+        ? primaryImg
+        : `${origin}/api/og-image?type=news&id=${encodeURIComponent(article.id)}&v=${encodeURIComponent(versionTag)}`;
+    if (!isDirectStorageJpeg && primaryImg && !primaryImg.startsWith('data:image/')) {
         directOgImage += `&src=${encodeURIComponent(primaryImg)}`;
     }
     const ogImageUrl = directOgImage;

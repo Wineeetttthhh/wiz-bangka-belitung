@@ -56,8 +56,17 @@ const absoluteImg = cleanImg.startsWith('http://') || cleanImg.startsWith('https
     ? cleanImg
     : `${origin}${cleanImg.startsWith('/') ? '' : '/'}${cleanImg}`;
 
-// High-speed WhatsApp/Facebook/Telegram-compliant 1200x630 JPEG (< 300KB)
-const ogImage = `${origin}/api/og-image?type=news&id=${encodeURIComponent(news.slug)}&src=${encodeURIComponent(absoluteImg)}`;
+const isDirectStorageJpeg = /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\/news-media\/.+\.jpe?g(\?.*)?$/i.test(absoluteImg);
+const imgVersion = (() => {
+    const t = Date.parse(news.updatedAt || news.publishedAt || news.createdAt || '');
+    return Number.isFinite(t) ? String(Math.floor(t / 1000)) : '1';
+})();
+
+// Untuk foto JPEG yang sudah terunggah di Supabase Storage `news-media`, gunakan URL publik langsung
+// agar 100% identik dengan kartu website, cepat (<400ms), dan bebas fallback/cache basi proxy.
+const ogImage = isDirectStorageJpeg
+    ? absoluteImg
+    : `${origin}/api/og-image?type=news&id=${encodeURIComponent(news.slug)}&src=${encodeURIComponent(absoluteImg)}&v=${encodeURIComponent(imgVersion)}`;
 const metaDescription = news.excerpt || 'Dokumentasi kegiatan dan berita Laznas WIZ Bangka Belitung.';
 const relatedDonateHref = news.relatedProgramSlug
     ? `/donasi?type=Infak%20Terikat&program=${encodeURIComponent(news.relatedProgramSlug)}`
@@ -74,32 +83,19 @@ const formattedParagraphs = !isHtmlContent
     title={`${news.title} | WIZ Bangka Belitung`}
     description={metaDescription}
     image={ogImage}
+    imageType="image/jpeg"
+    imageWidth={isDirectStorageJpeg ? '' : 1200}
+    imageHeight={isDirectStorageJpeg ? '' : 630}
+    imageAlt={news.title}
+    siteName="Wahdah Inspirasi Zakat (WIZ) Bangka Belitung"
+    locale="id_ID"
     url={canonicalUrl}
     type="article"
 >
     <Fragment slot="head">
-        <!-- Open Graph (WhatsApp, Facebook, Telegram, LinkedIn) -->
-        <meta property="og:type" content="article" />
-        <meta property="og:site_name" content="Wahdah Inspirasi Zakat (WIZ) Bangka Belitung" />
-        <meta property="og:locale" content="id_ID" />
-        <meta property="og:url" content={canonicalUrl} />
-        <meta property="og:title" content={`${news.title} | WIZ Bangka Belitung`} />
-        <meta property="og:description" content={metaDescription} />
-        <meta property="og:image" content={ogImage} />
-        <meta property="og:image:secure_url" content={ogImage} />
-        <meta property="og:image:type" content="image/jpeg" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content={news.title} />
-        <link rel="canonical" href={canonicalUrl} />
+        <!-- Tambahan thumbnail fallback untuk crawler lama (tag og:* & twitter:* dirender tunggal oleh SEO.astro) -->
         <link rel="image_src" href={ogImage} />
         <meta name="thumbnail" content={ogImage} />
-
-        <!-- Twitter / X Cards -->
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={`${news.title} | WIZ Bangka Belitung`} />
-        <meta name="twitter:description" content={metaDescription} />
-        <meta name="twitter:image" content={ogImage} />
     </Fragment>
 
     <!-- Breadcrumb -->

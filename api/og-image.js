@@ -13,6 +13,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { Jimp } from 'jimp';
 
 const SUPABASE_RAW_URL = process.env.SUPABASE_URL || 'https://dbyqvtfqgutqiuglcsmd.supabase.co';
@@ -65,37 +66,54 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
     }
 }
 
-function sendJpegImage(res, buf) {
-    res.setHeader('Content-Type', 'image/jpeg');
-    res.setHeader('Content-Length', String(buf.length));
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400, immutable');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
+function sendJpegImage(res, buf, opts = {}) {
+    const isFallback = Boolean(opts.isFallback);
+    const cacheHeader = isFallback
+        ? 'no-store, no-cache, must-revalidate, max-age=0'
+        : 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400';
+    const headers = {
+        'Content-Type': 'image/jpeg',
+        'Content-Length': String(buf.length),
+        'Access-Control-Allow-Origin': '*',
+        'Cache-Control': cacheHeader,
+        'X-Content-Type-Options': 'nosniff',
+        'X-OG-Fallback': isFallback ? '1' : '0'
+    };
+    if (isFallback) {
+        headers['Pragma'] = 'no-cache';
+    }
+    Object.entries(headers).forEach(([k, v]) => res.setHeader(k, v));
     if (typeof res.status === 'function') {
         res.status(200).end(buf);
     } else {
-        res.writeHead(200, {
-            'Content-Type': 'image/jpeg',
-            'Content-Length': String(buf.length),
-            'Access-Control-Allow-Origin': '*',
-            'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400, immutable',
-            'X-Content-Type-Options': 'nosniff'
-        });
+        res.writeHead(200, headers);
         res.end(buf);
     }
 }
 
 async function fetchExternalBuffer(url) {
-    try {
-        const resp = await fetchWithTimeout(url, {
-            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; WIZ-OG-Proxy/2.0)' }
-        }, 2000);
-        if (!resp || !resp.ok) return null;
-        const arr = await resp.arrayBuffer();
-        return Buffer.from(arr);
-    } catch (e) {
-        return null;
+    const maxAttempts = 2;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            const resp = await fetchWithTimeout(url, {
+                headers: { 'User-Agent': 'Mozilla/5.0 (compatible; WIZ-OG-Proxy/2.1)' }
+            }, 6500);
+            if (resp && resp.ok) {
+                const arr = await resp.arrayBuffer();
+                const buf = Buffer.from(arr);
+                if (buf.length >= 100) return buf;
+            } else if (resp && resp.status >= 400 && resp.status < 500 && resp.status !== 408 && resp.status !== 429) {
+                // Definitive 4xx (not found / forbidden) — no point retrying
+                return null;
+            }
+        } catch (e) {
+            // Retry transient timeout/network error once
+        }
+        if (attempt < maxAttempts) {
+            await new Promise(r => setTimeout(r, 250));
+        }
     }
+    return null;
 }
 
 function getLocalDefaultBuffer() {
@@ -132,21 +150,25 @@ async function processToOgJpeg(rawInput) {
                 const b64 = str.split(',')[1] || '';
                 inputBuffer = Buffer.from(b64, 'base64');
             } else if (str.startsWith('http://') || str.startsWith('https://')) {
-                // Check if it is a local asset path on the domain first to avoid HTTP loop
+                // Check local disk ONLY when URL belongs to our own domain to avoid accidental filename collisions
                 try {
                     const parsedUrl = new URL(str);
-                    const cleanPath = parsedUrl.pathname.replace(/^\//, '');
-                    const candidates = [
-                        path.join(process.cwd(), cleanPath),
-                        path.join(process.cwd(), 'public', cleanPath),
-                        path.join(process.cwd(), 'dist', cleanPath),
-                        path.join(process.cwd(), 'public', 'assets', 'images', path.basename(cleanPath)),
-                        path.join(process.cwd(), 'assets', 'images', path.basename(cleanPath))
-                    ];
-                    for (const candidate of candidates) {
-                        if (fs.existsSync(candidate)) {
-                            inputBuffer = fs.readFileSync(candidate);
-                            break;
+                    const host = (parsedUrl.hostname || '').toLowerCase();
+                    const isOwnHost = host === 'wizbangkabelitung.or.id' || host.endsWith('.wizbangkabelitung.or.id');
+                    if (isOwnHost) {
+                        const cleanPath = parsedUrl.pathname.replace(/^\//, '');
+                        const candidates = [
+                            path.join(process.cwd(), cleanPath),
+                            path.join(process.cwd(), 'public', cleanPath),
+                            path.join(process.cwd(), 'dist', cleanPath),
+                            path.join(process.cwd(), 'public', 'assets', 'images', path.basename(cleanPath)),
+                            path.join(process.cwd(), 'assets', 'images', path.basename(cleanPath))
+                        ];
+                        for (const candidate of candidates) {
+                            if (fs.existsSync(candidate)) {
+                                inputBuffer = fs.readFileSync(candidate);
+                                break;
+                            }
                         }
                     }
                 } catch(e) {}
@@ -242,7 +264,7 @@ async function resolveNewsRaw(newsId) {
         const bySlugUrl = `${SUPABASE_URL}/news_articles?select=cover_image_url,gallery_urls,slug,id&slug=eq.${encodeURIComponent(cleanId)}&status=eq.PUBLISHED&limit=1`;
         const resp = await fetchWithTimeout(bySlugUrl, {
             headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }
-        }, 1500);
+        }, 3500);
         if (resp && resp.ok) {
             const rows = await resp.json();
             if (Array.isArray(rows) && rows.length > 0) {
@@ -254,6 +276,25 @@ async function resolveNewsRaw(newsId) {
             }
         }
     } catch (e) {}
+
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId)) {
+        try {
+            const byUuidUrl = `${SUPABASE_URL}/news_articles?select=cover_image_url,gallery_urls,slug,id&id=eq.${encodeURIComponent(cleanId)}&status=eq.PUBLISHED&limit=1`;
+            const resp = await fetchWithTimeout(byUuidUrl, {
+                headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }
+            }, 3500);
+            if (resp && resp.ok) {
+                const rows = await resp.json();
+                if (Array.isArray(rows) && rows.length > 0) {
+                    const n = rows[0];
+                    const rawImg = (n.cover_image_url || '').trim();
+                    const galImg = (Array.isArray(n.gallery_urls) && n.gallery_urls.length > 0 && typeof n.gallery_urls[0] === 'string') ? n.gallery_urls[0].trim() : '';
+                    if (rawImg) return rawImg;
+                    if (galImg) return galImg;
+                }
+            }
+        } catch (e) {}
+    }
 
     // 1. FAST PATH: Check canonical-store.json first (0ms local disk read)
     try {
@@ -461,17 +502,22 @@ export default async function handler(req, res) {
     const type = (urlObj.searchParams.get('type') || (req.query && req.query.type) || '').toLowerCase().trim();
     const id = String(urlObj.searchParams.get('id') || (req.query && req.query.id) || '').replace(/\.(jpe?g|png|webp|gif)$/i, '').trim();
     const srcParam = urlObj.searchParams.get('src') || (req.query && req.query.src) || '';
+    const vParam = urlObj.searchParams.get('v') || (req.query && req.query.v) || '';
 
-    const cacheKey = srcParam ? `${type}:${id}:${srcParam.slice(0, 100)}` : `${type}:${id || 'default'}`;
+    const srcHash = srcParam
+        ? crypto.createHash('sha1').update(srcParam).digest('hex').slice(0, 16)
+        : '';
+    const cacheKey = `${type}:${id || 'default'}:${srcHash}:${vParam}`;
     const cachedBuf = getCached(cacheKey);
     if (cachedBuf) {
-        return sendJpegImage(res, cachedBuf);
+        return sendJpegImage(res, cachedBuf, { isFallback: false });
     }
 
-    let rawSource = 'assets/images/foto-utama-wiz.jpg';
+    let rawSource = '';
+    const hasSrcParam = Boolean(srcParam && (srcParam.startsWith('https://') || srcParam.startsWith('http://') || srcParam.startsWith('assets/') || srcParam.startsWith('data:image/') || srcParam.includes('/assets/')));
 
     // Priority 1: Use forwarded ?src= if present (highest accuracy from SSR engine)
-    if (srcParam && (srcParam.startsWith('https://') || srcParam.startsWith('http://') || srcParam.startsWith('assets/') || srcParam.startsWith('data:image/') || srcParam.includes('/assets/'))) {
+    if (hasSrcParam) {
         rawSource = srcParam;
     } else if (type === 'news' && id) {
         rawSource = await resolveNewsRaw(id);
@@ -481,22 +527,34 @@ export default async function handler(req, res) {
         rawSource = await resolveProgramRaw(id);
     }
 
-    let jpegBuf = await processToOgJpeg(rawSource);
+    let jpegBuf = rawSource ? await processToOgJpeg(rawSource) : null;
 
-    // If processing failed, use pre-optimized default banner
+    // If forwarded ?src= failed transiently for a news item, retry resolving directly from Supabase
+    if ((!jpegBuf || jpegBuf.length < 500) && hasSrcParam && type === 'news' && id) {
+        const dbRaw = await resolveNewsRaw(id);
+        if (dbRaw && dbRaw !== rawSource) {
+            jpegBuf = await processToOgJpeg(dbRaw);
+        }
+    }
+
+    // Track fallback so we NEVER poison Vercel CDN / in-memory cache with the default photo!
+    let isFallback = false;
     if (!jpegBuf || jpegBuf.length < 500) {
+        isFallback = true;
         const defaultRaw = getLocalDefaultBuffer();
         jpegBuf = await processToOgJpeg(defaultRaw);
     }
 
-    // Ultimate fallback if Jimp completely failed
     if (!jpegBuf || jpegBuf.length < 500) {
+        isFallback = true;
         jpegBuf = getLocalDefaultBuffer();
     }
 
     if (jpegBuf && jpegBuf.length > 0) {
-        putCache(cacheKey, jpegBuf);
-        return sendJpegImage(res, jpegBuf);
+        if (!isFallback) {
+            putCache(cacheKey, jpegBuf);
+        }
+        return sendJpegImage(res, jpegBuf, { isFallback });
     }
 
     // Safe error response
