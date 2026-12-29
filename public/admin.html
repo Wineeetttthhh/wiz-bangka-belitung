@@ -3235,6 +3235,32 @@
                     </div>
                 </div>
 
+                <div class="bg-emerald-50/70 p-md rounded-xl border border-emerald-200 space-y-sm">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <p class="font-label-md text-xs font-bold text-emerald-900 flex items-center gap-1">
+                            <span class="material-symbols-outlined text-sm">key</span>
+                            Akses Login &amp; PIN Mitra
+                        </p>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="resetRefPinToPhone()" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[11px] font-bold cursor-pointer">
+                                Reset ke 4 Digit WA
+                            </button>
+                            <button type="button" onclick="sendRefCredentialsWA()" class="px-2.5 py-1 rounded-lg bg-[#25D366] hover:bg-[#1ebd5a] text-white text-[11px] font-bold cursor-pointer">
+                                Kirim PIN via WA
+                            </button>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <input type="password" id="ref-pin" maxlength="12" autocomplete="new-password"
+                            class="w-full text-sm bg-surface border border-emerald-300 rounded-lg pl-3 pr-10 py-2 font-mono font-bold text-on-surface outline-none focus:border-primary"
+                            placeholder="4–12 karakter/angka (kosongkan = 4 digit akhir WA)">
+                        <button type="button" onclick="toggleRefPinVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-primary p-1 cursor-pointer" title="Lihat/Sembunyikan PIN">
+                            <span id="ref-pin-eye-icon" class="material-symbols-outlined text-lg">visibility</span>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-emerald-800/80">Admin dapat melihat, mengganti, mereset ke 4 digit akhir WA, atau mengirim ulang PIN Mitra langsung lewat WhatsApp.</p>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
                     <div>
                         <label class="block font-label-md text-label-md text-on-surface font-semibold mb-xs">Status
@@ -4761,12 +4787,12 @@
         </div>
     </div>
 
-    <script src="assets/js/supabase-client.js?v=20261227_3"></script>
+    <script src="assets/js/supabase-client.js?v=20261229_1"></script>
     <script src="assets/js/allocation-engine.js?v=20261226_1"></script>
     <script src="assets/js/program-allocations-engine.js?v=20261227_3"></script>
     <script src="assets/js/kpi-engine.js?v=20261228_2"></script>
     <script src="assets/js/news-engine.js?v=20261228_4"></script>
-    <script src="assets/js/admin-store.js?v=20261228_1"></script>
+    <script src="assets/js/admin-store.js?v=20261229_1"></script>
 
     <script>
         const SPECIFIC_PROGRAMS_MAP = {
@@ -11455,6 +11481,9 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                                         </button>
                                         <button onclick="openReferralDetailModal('${r.id}')" class="px-2 py-1 bg-primary/10 text-primary hover:bg-primary/20 rounded font-bold transition-colors cursor-pointer">Detail</button>
                                         <button onclick="openReferralPayoutModal('${r.id}')" class="px-2 py-1 bg-amber-600 text-white hover:bg-amber-700 rounded font-bold transition-colors cursor-pointer">Cairkan</button>
+                                        <button onclick="editReferral('${r.id}', true)" class="px-2 py-1 bg-slate-100 text-slate-700 hover:bg-emerald-100 hover:text-emerald-900 border border-slate-300 rounded font-bold transition-colors cursor-pointer inline-flex items-center gap-0.5" title="Lihat, ganti, atau reset PIN login Mitra">
+                                            <span class="material-symbols-outlined text-[13px]">key</span> PIN
+                                        </button>
                                         <button onclick="editReferral('${r.id}')" class="px-2 py-1 border border-outline-variant text-on-surface-variant hover:text-primary rounded font-semibold transition-colors cursor-pointer">Edit</button>
                                         <button onclick="deleteReferral('${r.id}')" class="inline-flex items-center gap-0.5 px-2 py-1 border border-error/40 text-error bg-error/5 hover:bg-error/15 rounded font-bold text-xs transition-colors cursor-pointer" title="Hapus mitra dari sistem & Supabase">
                                             <span class="material-symbols-outlined text-[13px]">delete</span>
@@ -12256,6 +12285,45 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             }
         }
 
+        function toggleRefPinVisibility(forceShow) {
+            const el = document.getElementById('ref-pin');
+            const icon = document.getElementById('ref-pin-eye-icon');
+            if (!el) return;
+            const show = typeof forceShow === 'boolean' ? forceShow : (el.type === 'password');
+            el.type = show ? 'text' : 'password';
+            if (icon) icon.textContent = show ? 'visibility_off' : 'visibility';
+        }
+
+        function resetRefPinToPhone() {
+            const phone = (document.getElementById('ref-phone')?.value || '').replace(/\D/g, '');
+            const defaultPin = phone.length >= 4 ? phone.slice(-4) : '1234';
+            const el = document.getElementById('ref-pin');
+            if (el) {
+                el.value = defaultPin;
+                toggleRefPinVisibility(true);
+                el.focus();
+            }
+            alert(`PIN diisi menjadi 4 digit terakhir WA: ${defaultPin}\n\nKlik "Simpan Data Mitra Penghimpunan" untuk menyimpan ke Supabase.`);
+        }
+
+        function sendRefCredentialsWA() {
+            const name = (document.getElementById('ref-name')?.value || 'Mitra').trim();
+            const phoneRaw = (document.getElementById('ref-phone')?.value || '').trim();
+            const pin = (document.getElementById('ref-pin')?.value || '').trim();
+            const editId = document.getElementById('ref-edit-id')?.value || '';
+            const r = editId ? wizStore.referrals.getById(editId) : null;
+            const code = r ? (r.code || r.id) : '(akan dibuat saat simpan)';
+            let waPhone = phoneRaw.replace(/\D/g, '');
+            if (waPhone.startsWith('0')) waPhone = '62' + waPhone.substring(1);
+            if (!waPhone || waPhone.length < 9) {
+                alert('Nomor WhatsApp Mitra belum valid.');
+                return;
+            }
+            const displayPin = pin || (phoneRaw.replace(/\D/g, '').slice(-4) || '1234');
+            const msg = `Bismillah, berikut akses login Portal Mitra WIZ Bangka Belitung Anda:\n\n• Nama: ${name}\n• Kode Mitra: ${code}\n• No. WA: ${phoneRaw}\n• PIN Login: *${displayPin}*\n\nLogin di:\nhttps://www.wizbangkabelitung.or.id/affiliate\n\nSimpan PIN ini dengan baik. Jika ingin mengganti PIN, Anda dapat langsung ubah di menu Profil atau klik "Lupa PIN?" pada halaman login.`;
+            window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
         // Referral CRUD Modal Handlers
         function openReferralModal(editId) {
             document.getElementById('ref-edit-id').value = editId || '';
@@ -12265,6 +12333,9 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                 document.getElementById('ref-cabang').value = 'Pangkalpinang';
                 document.getElementById('ref-default-rate').value = '6';
                 document.getElementById('ref-status').value = 'active';
+                const pinEl = document.getElementById('ref-pin');
+                if (pinEl) pinEl.value = '';
+                toggleRefPinVisibility(false);
             }
             showModal('referral-modal');
         }
@@ -12272,9 +12343,10 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
         function closeReferralModal() {
             hideModal('referral-modal');
             document.getElementById('referral-form').reset();
+            toggleRefPinVisibility(false);
         }
 
-        function editReferral(id) {
+        function editReferral(id, focusPin) {
             const r = wizStore.referrals.getById(id);
             if (!r) return;
             document.getElementById('ref-edit-id').value = r.id;
@@ -12286,13 +12358,27 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
             document.getElementById('ref-account-number').value = r.accountNumber || '';
             document.getElementById('ref-account-holder').value = r.accountHolder || '';
             document.getElementById('ref-status').value = r.status || 'active';
-            document.getElementById('ref-notes').value = r.notes || '';
+            const cleanNotes = String(r.notes || '').replace(/\s*\[PIN:[^\]]+\]/g, '').trim();
+            document.getElementById('ref-notes').value = cleanNotes;
+            const rawPin = r.pin || ((String(r.notes || '').match(/\[PIN:([^\]]+)\]/) || [])[1] || '').trim() || (String(r.phone || '').replace(/\D/g, '').slice(-4) || '1234');
+            const pinEl = document.getElementById('ref-pin');
+            if (pinEl) pinEl.value = rawPin;
+            toggleRefPinVisibility(Boolean(focusPin));
             openReferralModal(id);
+            if (focusPin && pinEl) {
+                setTimeout(() => { pinEl.focus(); pinEl.select(); }, 150);
+            }
         }
 
         async function handleReferralSave(e) {
             e.preventDefault();
             const editId = document.getElementById('ref-edit-id').value;
+            const rawPinInput = (document.getElementById('ref-pin')?.value || '').trim();
+            if (rawPinInput && (rawPinInput.length < 4 || rawPinInput.length > 12 || /\s/.test(rawPinInput))) {
+                alert('PIN login Mitra harus 4–12 karakter/angka tanpa spasi.');
+                document.getElementById('ref-pin')?.focus();
+                return;
+            }
             const data = {
                 name: document.getElementById('ref-name').value.trim(),
                 cabang: document.getElementById('ref-cabang').value || 'Pangkalpinang',
@@ -12302,16 +12388,24 @@ Jazakumullahu khairan kepada para muhsinin. Semoga Allah senantiasa meneguhkan l
                 accountNumber: document.getElementById('ref-account-number').value.trim(),
                 accountHolder: document.getElementById('ref-account-holder').value.trim(),
                 status: document.getElementById('ref-status').value,
-                notes: document.getElementById('ref-notes').value.trim(),
+                notes: document.getElementById('ref-notes').value.trim().replace(/\s*\[PIN:[^\]]+\]/g, ''),
                 createdBy: ADMIN_NAME,
                 updatedBy: ADMIN_NAME
             };
+            if (rawPinInput) {
+                data.pin = rawPinInput;
+            }
 
             let savedRef;
-            if (editId) {
-                savedRef = await wizStore.referrals.update(editId, data);
-            } else {
-                savedRef = await wizStore.referrals.add(data);
+            try {
+                if (editId) {
+                    savedRef = await wizStore.referrals.update(editId, { ...data, _requireCloud: true });
+                } else {
+                    savedRef = await wizStore.referrals.add(data);
+                }
+            } catch (err) {
+                alert('⚠️ Gagal menyimpan data Mitra ke Supabase: ' + (err.message || err));
+                return;
             }
             closeReferralModal();
             refreshAll();

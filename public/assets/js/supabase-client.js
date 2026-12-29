@@ -337,9 +337,9 @@ const SUPABASE_CONFIG = {
         },
         saveReferral: async (data) => {
             if (!data) return { data: null, error: 'No data' };
-            const rawNotes = data.notes || '';
-            const pinPart = data.pin ? ` [PIN:${data.pin}]` : '';
-            const notesWithPin = rawNotes.includes('[PIN:') ? rawNotes : (rawNotes + pinPart);
+            const rawNotes = String(data.notes || '').replace(/\s*\[PIN:[^\]]+\]/g, '').trim();
+            const cleanPin = String(data.pin || '').trim();
+            const notesWithPin = cleanPin ? `${rawNotes ? rawNotes + ' ' : ''}[PIN:${cleanPin}]` : rawNotes;
 
             const mapped = {
                 id: String(data.id || data.code),
@@ -355,6 +355,9 @@ const SUPABASE_CONFIG = {
                 created_at: data.created_at || data.createdAt || new Date().toISOString(),
                 updated_at: new Date().toISOString()
             };
+            if (data.cabang) {
+                mapped.cabang = String(data.cabang);
+            }
             return await upsert('referrals', mapped);
         },
         getReferrals: async () => {

@@ -76,36 +76,7 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
                         <span>Portal Resmi Mitra WIZ Babel</span>
                     </div>
                     <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Kemitraan Penghimpunan Kebaikan</h2>
-                    <p class="text-slate-500 text-xs sm:text-sm">Silakan masuk atau mendaftar akun baru untuk memantau insentif &amp; link donasi.</p>
-                </div>
-
-                <!-- Announcement Banner: Pembaruan Sistem & Pendaftaran Ulang Mitra -->
-                <div class="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200/90 shadow-xs">
-                    <div class="flex items-start gap-3">
-                        <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs mt-0.5">
-                            <span class="material-symbols-outlined text-lg">campaign</span>
-                        </div>
-                        <div class="space-y-1.5 min-w-0">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h4 class="text-xs sm:text-sm font-extrabold text-amber-950 tracking-tight">
-                                    Pemberitahuan Pendaftaran Ulang Mitra
-                                </h4>
-                                <span class="bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
-                                    PENTING
-                                </span>
-                            </div>
-                            <p class="text-xs text-amber-900/90 leading-relaxed">
-                                Sehubungan dengan adanya pembaruan sistem dan optimasi database, akun mitra sebelumnya telah di-reset. Seluruh Mitra &amp; Relawan dipersilakan melakukan <strong>Pendaftaran Ulang</strong> agar akun &amp; link referral aktif kembali.
-                            </p>
-                            <div class="pt-1">
-                                <button type="button" onclick="toggleAuthTab('signup')" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300/60 px-3 py-1.5 rounded-lg transition-all cursor-pointer shadow-xs active:scale-95">
-                                    <span class="material-symbols-outlined text-sm">person_add</span>
-                                    <span>Daftar Akun Baru Sekarang</span>
-                                    <span class="material-symbols-outlined text-sm">arrow_forward</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                    <p class="text-slate-500 text-xs sm:text-sm">Silakan masuk dengan akun yang sudah terdaftar atau daftar akun baru untuk memantau insentif &amp; link donasi.</p>
                 </div>
 
                 <!-- Tab Switcher -->
@@ -135,11 +106,14 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-xs font-extrabold text-slate-600 mb-2 uppercase tracking-widest">PIN Login (4–6 Digit)</label>
+                                <label class="block text-xs font-extrabold text-slate-600 mb-2 uppercase tracking-widest">PIN Login (4–12 Karakter/Angka)</label>
                                 <div class="relative">
                                     <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xl pointer-events-none">lock</span>
-                                    <input type="password" id="login-pin" required placeholder="••••••"
-                                        class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl pl-12 pr-4 py-4 text-sm font-semibold text-slate-900 outline-none focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all placeholder:font-normal placeholder:text-slate-400">
+                                    <input type="password" id="login-pin" required maxlength="12" placeholder="••••••••"
+                                        class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl pl-12 pr-12 py-4 text-sm font-semibold text-slate-900 outline-none focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all placeholder:font-normal placeholder:text-slate-400">
+                                    <button type="button" onclick="togglePasswordField('login-pin', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-700 p-1 cursor-pointer" title="Lihat/Sembunyikan PIN">
+                                        <span class="material-symbols-outlined text-xl">visibility</span>
+                                    </button>
                                 </div>
                             </div>
                             <button type="submit"
@@ -150,8 +124,8 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
 
                             <!-- Lupa PIN Link -->
                             <div class="text-center pt-1">
-                                <button type="button" onclick="toggleForgotPin()" class="text-xs text-slate-400 hover:text-emerald-700 font-semibold transition-colors cursor-pointer underline underline-offset-2">
-                                    Lupa PIN? Minta reset via WhatsApp
+                                <button type="button" onclick="toggleForgotPin()" class="text-xs text-emerald-700 hover:text-emerald-900 font-semibold transition-colors cursor-pointer underline underline-offset-2">
+                                    Lupa PIN? Reset / ganti PIN di sini
                                 </button>
                             </div>
                         </form>
@@ -160,9 +134,9 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
                         <div id="forgot-pin-panel" class="hidden mt-4 p-5 bg-slate-50 rounded-2xl border border-slate-200">
                             <div class="flex items-center gap-2 mb-3">
                                 <span class="material-symbols-outlined text-emerald-700 text-xl">lock_reset</span>
-                                <h4 class="font-extrabold text-slate-900 text-sm">Reset PIN Sendiri</h4>
+                                <h4 class="font-extrabold text-slate-900 text-sm">Reset / Ganti PIN Sendiri</h4>
                             </div>
-                            <p class="text-slate-500 text-xs leading-relaxed mb-4">Masukkan nomor WhatsApp yang terdaftar dan buat PIN baru. Sistem akan memverifikasi bahwa nomor tersebut terdaftar sebagai Mitra.</p>
+                            <p class="text-slate-500 text-xs leading-relaxed mb-4">Masukkan nomor WhatsApp yang terdaftar dan buat PIN baru (4–12 angka/karakter tanpa spasi). Sistem akan memverifikasi akun Mitra Anda langsung di database.</p>
                             <div class="space-y-3">
                                 <div class="relative">
                                     <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg pointer-events-none">smartphone</span>
@@ -171,19 +145,30 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
                                 </div>
                                 <div class="relative">
                                     <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg pointer-events-none">lock</span>
-                                    <input type="password" id="forgot-pin-new" placeholder="PIN baru (4–6 digit angka)" maxlength="6"
-                                        class="w-full bg-white border-2 border-slate-200 rounded-xl pl-10 pr-4 py-3 text-sm font-semibold text-slate-900 outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all placeholder:font-normal placeholder:text-slate-400">
+                                    <input type="password" id="forgot-pin-new" placeholder="PIN baru (4–12 angka/karakter)" maxlength="12"
+                                        class="w-full bg-white border-2 border-slate-200 rounded-xl pl-10 pr-10 py-3 text-sm font-semibold text-slate-900 outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all placeholder:font-normal placeholder:text-slate-400">
+                                    <button type="button" onclick="togglePasswordField('forgot-pin-new', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-700 p-0.5 cursor-pointer" title="Lihat/Sembunyikan PIN">
+                                        <span class="material-symbols-outlined text-lg">visibility</span>
+                                    </button>
                                 </div>
                                 <div class="relative">
                                     <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg pointer-events-none">lock_clock</span>
-                                    <input type="password" id="forgot-pin-confirm" placeholder="Konfirmasi PIN baru" maxlength="6"
-                                        class="w-full bg-white border-2 border-slate-200 rounded-xl pl-10 pr-4 py-3 text-sm font-semibold text-slate-900 outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all placeholder:font-normal placeholder:text-slate-400">
+                                    <input type="password" id="forgot-pin-confirm" placeholder="Ulangi PIN baru" maxlength="12"
+                                        class="w-full bg-white border-2 border-slate-200 rounded-xl pl-10 pr-10 py-3 text-sm font-semibold text-slate-900 outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/10 transition-all placeholder:font-normal placeholder:text-slate-400">
+                                    <button type="button" onclick="togglePasswordField('forgot-pin-confirm', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-700 p-0.5 cursor-pointer" title="Lihat/Sembunyikan PIN">
+                                        <span class="material-symbols-outlined text-lg">visibility</span>
+                                    </button>
                                 </div>
-                                <button type="button" onclick="doResetPin()" class="w-full bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-600 hover:to-emerald-500 text-white font-extrabold py-3 rounded-xl transition-all flex items-center justify-center gap-2 text-sm cursor-pointer shadow-md">
+                                <button type="button" id="btn-do-reset-pin" onclick="doResetPin()" class="w-full bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-600 hover:to-emerald-500 text-white font-extrabold py-3 rounded-xl transition-all flex items-center justify-center gap-2 text-sm cursor-pointer shadow-md disabled:opacity-60">
                                     <span class="material-symbols-outlined text-lg">lock_reset</span>
                                     <span>Reset PIN Sekarang</span>
                                 </button>
-                                <button type="button" onclick="toggleForgotPin()" class="w-full text-xs text-slate-400 hover:text-slate-600 font-semibold py-1.5 cursor-pointer transition-colors">Batal</button>
+                                <div class="flex items-center justify-between pt-1">
+                                    <a href="https://wa.me/6282380830808?text=Bismillah%2C%20saya%20Mitra%20WIZ%20Babel%20memerlukan%20bantuan%20cek%2Freset%20PIN%20login." target="_blank" rel="noopener" class="text-[11px] text-emerald-700 hover:underline font-semibold">
+                                        Butuh bantuan Admin via WA?
+                                    </a>
+                                    <button type="button" onclick="toggleForgotPin()" class="text-xs text-slate-400 hover:text-slate-600 font-semibold py-1 cursor-pointer transition-colors">Batal</button>
+                                </div>
                             </div>
                         </div>
 
@@ -225,8 +210,8 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
                                     class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-4 text-sm font-semibold text-slate-900 outline-none focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all placeholder:font-normal placeholder:text-slate-400">
                             </div>
                             <div>
-                                <label class="block text-xs font-extrabold text-slate-600 mb-2 uppercase tracking-widest">Buat PIN Login (4–6 Digit) *</label>
-                                <input type="password" id="reg-pin" required placeholder="Contoh: 123456"
+                                <label class="block text-xs font-extrabold text-slate-600 mb-2 uppercase tracking-widest">Buat PIN Login (4–12 Karakter/Angka) *</label>
+                                <input type="password" id="reg-pin" required maxlength="12" placeholder="Contoh: 123456"
                                     class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-4 text-sm font-semibold text-slate-900 outline-none focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 transition-all placeholder:font-normal placeholder:text-slate-400">
                             </div>
                             <button type="submit"
@@ -633,8 +618,8 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">PIN Login Baru (4-6 Digit)</label>
-                            <input type="password" id="prof-pin" placeholder="Biarkan kosong jika tidak ingin mengubah PIN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 outline-none focus:border-primary">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">PIN Login Baru (4–12 Karakter/Angka)</label>
+                            <input type="password" id="prof-pin" maxlength="12" placeholder="Biarkan kosong jika tidak ingin mengubah PIN" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 outline-none focus:border-primary">
                         </div>
 
                         <button type="submit" class="w-full sm:w-auto bg-primary hover:bg-emerald-700 text-white font-bold text-xs px-6 py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
@@ -741,28 +726,41 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
             doResetPin();
         }
 
+        function togglePasswordField(inputId, btn) {
+            const el = document.getElementById(inputId);
+            if (!el) return;
+            const show = el.type === 'password';
+            el.type = show ? 'text' : 'password';
+            const icon = btn ? btn.querySelector('.material-symbols-outlined') : null;
+            if (icon) icon.textContent = show ? 'visibility_off' : 'visibility';
+        }
+
+        function normalizeMitraPhone(phone) {
+            let d = String(phone || '').replace(/\D/g, '');
+            if (!d) return '';
+            if (d.startsWith('62')) d = '0' + d.substring(2);
+            else if (d.startsWith('8')) d = '0' + d;
+            return d;
+        }
+
         async function doResetPin() {
             const phoneInput = document.getElementById('forgot-pin-phone');
             const newPinInput = document.getElementById('forgot-pin-new');
             const confirmInput = document.getElementById('forgot-pin-confirm');
+            const resetBtn = document.getElementById('btn-do-reset-pin') || document.querySelector('#forgot-pin-panel button[onclick="doResetPin()"]');
+            const origBtnHtml = '<span class="material-symbols-outlined text-lg">lock_reset</span><span>Reset PIN Sekarang</span>';
 
             const phone = phoneInput ? phoneInput.value.trim() : '';
             const newPin = newPinInput ? newPinInput.value.trim() : '';
             const confirmPin = confirmInput ? confirmInput.value.trim() : '';
 
-            // Validasi input
-            if (!phone || phone.length < 8) {
-                alert('Mohon masukkan nomor WhatsApp yang terdaftar.');
+            if (!phone || phone.replace(/\D/g, '').length < 8) {
+                alert('Mohon masukkan nomor WhatsApp yang terdaftar (minimal 8 digit).');
                 if (phoneInput) phoneInput.focus();
                 return;
             }
-            if (!newPin || newPin.length < 4) {
-                alert('PIN baru harus minimal 4 digit angka.');
-                if (newPinInput) newPinInput.focus();
-                return;
-            }
-            if (!/^\d+$/.test(newPin)) {
-                alert('PIN hanya boleh berisi angka.');
+            if (!newPin || newPin.length < 4 || newPin.length > 12 || /\s/.test(newPin)) {
+                alert('PIN baru harus 4–12 angka/karakter tanpa spasi.');
                 if (newPinInput) newPinInput.focus();
                 return;
             }
@@ -772,50 +770,67 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
                 return;
             }
 
-            // Normalisasi nomor: hapus +, spasi, leading 0 → simpan sebagai 08xxx
-            let normalizedPhone = phone.replace(/\D/g, '');
-            if (normalizedPhone.startsWith('62')) normalizedPhone = '0' + normalizedPhone.substring(2);
-            if (!normalizedPhone.startsWith('0')) normalizedPhone = '0' + normalizedPhone;
+            const normalizedPhone = normalizeMitraPhone(phone);
+
+            if (resetBtn) {
+                resetBtn.disabled = true;
+                resetBtn.textContent = 'Memverifikasi akun di Supabase...';
+            }
 
             try {
-                const resetBtn = document.querySelector('#forgot-pin-panel button[onclick="doResetPin()"]');
-                if (resetBtn) { resetBtn.disabled = true; resetBtn.textContent = 'Memverifikasi...'; }
+                let candidates = [];
+                if (window.wizSupabase && typeof window.wizSupabase.getReferrals === 'function') {
+                    const sbRes = await window.wizSupabase.getReferrals();
+                    if (sbRes && Array.isArray(sbRes.data)) {
+                        candidates = sbRes.data;
+                        try { localStorage.setItem('wiz_referrals', JSON.stringify(sbRes.data)); } catch (_) {}
+                    }
+                }
+                if (candidates.length === 0 && window.wizStore && window.wizStore.referrals) {
+                    candidates = window.wizStore.referrals.getAll() || [];
+                }
 
-                // Cari mitra berdasarkan nomor WA di wizStore
-                const allAffiliates = await window.wizStore.affiliates.list();
-                const mitra = allAffiliates.find(a => {
-                    let ap = (a.phone || '').replace(/\D/g, '');
-                    if (ap.startsWith('62')) ap = '0' + ap.substring(2);
-                    if (!ap.startsWith('0')) ap = '0' + ap;
-                    return ap === normalizedPhone;
-                });
-
+                const mitra = candidates.find(a => a && normalizeMitraPhone(a.phone) === normalizedPhone);
                 if (!mitra) {
-                    alert('Nomor WhatsApp ' + phone + ' tidak ditemukan sebagai Mitra terdaftar.\n\nPastikan nomor yang Anda masukkan sama persis dengan saat pendaftaran.');
-                    if (resetBtn) { resetBtn.disabled = false; resetBtn.innerHTML = '<span class="material-symbols-outlined text-lg">lock_reset</span><span>Reset PIN Sekarang</span>'; }
+                    alert('Nomor WhatsApp ' + phone + ' tidak ditemukan sebagai Mitra terdaftar.\n\nPastikan nomor yang Anda masukkan sama dengan saat pendaftaran, atau hubungi Admin WIZ Babel.');
                     return;
                 }
 
-                // Update PIN via wizStore
-                await window.wizStore.affiliates.update(mitra.id, { password: newPin, pin: newPin });
+                if (!window.wizStore || !window.wizStore.referrals || typeof window.wizStore.referrals.update !== 'function') {
+                    throw new Error('Sistem data Mitra belum siap. Muat ulang halaman lalu coba kembali.');
+                }
 
-                // Tutup panel dan reset form
-                document.getElementById('forgot-pin-panel').classList.add('hidden');
+                const updated = await window.wizStore.referrals.update(mitra.id, {
+                    pin: newPin,
+                    updatedBy: 'Reset Mandiri Mitra',
+                    _requireCloud: true
+                });
+                if (!updated) {
+                    throw new Error('Gagal memperbarui data akun Mitra di sistem.');
+                }
+
+                // Tutup panel & bersihkan input
+                const panel = document.getElementById('forgot-pin-panel');
+                if (panel) panel.classList.add('hidden');
                 if (phoneInput) phoneInput.value = '';
                 if (newPinInput) newPinInput.value = '';
                 if (confirmInput) confirmInput.value = '';
 
-                // Isi field login dengan nomor WA
+                // Isi field login dengan nomor WA agar langsung bisa masuk
                 const loginId = document.getElementById('login-identifier');
+                const loginPin = document.getElementById('login-pin');
                 if (loginId) loginId.value = phone;
+                if (loginPin) { loginPin.value = ''; loginPin.focus(); }
 
-                alert('✅ PIN berhasil direset!\n\nSilakan masuk menggunakan PIN baru Anda.');
-
+                alert('✅ PIN akun ' + (mitra.name || 'Mitra') + ' (' + (mitra.code || mitra.id) + ') berhasil direset & tersimpan!\n\nSilakan masuk menggunakan PIN baru Anda.');
             } catch (err) {
                 console.error('[WIZ] Reset PIN error:', err);
-                alert('Terjadi kesalahan saat mereset PIN. Coba lagi atau hubungi admin WIZ.\n\nError: ' + (err.message || err));
-                const resetBtn = document.querySelector('#forgot-pin-panel button[onclick="doResetPin()"]');
-                if (resetBtn) { resetBtn.disabled = false; resetBtn.innerHTML = '<span class="material-symbols-outlined text-lg">lock_reset</span><span>Reset PIN Sekarang</span>'; }
+                alert('⚠️ Gagal mereset PIN: ' + (err.message || err) + '\n\nSilakan coba lagi atau hubungi Admin WIZ Babel via WhatsApp.');
+            } finally {
+                if (resetBtn) {
+                    resetBtn.disabled = false;
+                    resetBtn.innerHTML = origBtnHtml;
+                }
             }
         }
 
@@ -2056,6 +2071,10 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
             const accountHolder = document.getElementById('prof-acc-holder').value.trim();
             const pin = document.getElementById('prof-pin').value.trim();
 
+            if (pin && (pin.length < 4 || pin.length > 12 || /\s/.test(pin))) {
+                alert('PIN login baru harus 4–12 angka/karakter tanpa spasi.');
+                return;
+            }
             const updated = {
                 ...currentLoggedAffiliate,
                 name: name || currentLoggedAffiliate.name,
@@ -2065,13 +2084,21 @@ import { MASTER_QUOTES } from '../lib/quotes-data';
             };
             if (pin) updated.pin = pin;
 
-            if (window.wizStore && window.wizStore.referrals) {
-                await window.wizStore.referrals.update(currentLoggedAffiliate.id, updated);
+            try {
+                if (window.wizStore && window.wizStore.referrals) {
+                    await window.wizStore.referrals.update(currentLoggedAffiliate.id, {
+                        ...updated,
+                        _requireCloud: true
+                    });
+                }
+                currentLoggedAffiliate = updated;
+                sessionStorage.setItem('wiz_logged_affiliate', JSON.stringify(updated));
+                localStorage.setItem('wiz_logged_affiliate', JSON.stringify(updated));
+                if (pin && document.getElementById('prof-pin')) document.getElementById('prof-pin').value = '';
+                alert(pin ? '✅ Profil, data rekening, dan PIN baru berhasil disimpan!' : '✅ Perubahan profil dan data rekening berhasil disimpan!');
+            } catch (err) {
+                alert('⚠️ Gagal menyimpan perubahan profil: ' + (err.message || err));
             }
-            currentLoggedAffiliate = updated;
-            sessionStorage.setItem('wiz_logged_affiliate', JSON.stringify(updated));
-            localStorage.setItem('wiz_logged_affiliate', JSON.stringify(updated));
-            alert('✅ Perubahan profil dan data rekening berhasil disimpan!');
         }
 
         document.addEventListener('DOMContentLoaded', async () => {

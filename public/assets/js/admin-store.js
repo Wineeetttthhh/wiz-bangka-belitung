@@ -6337,11 +6337,20 @@
             if (!id) return null;
             const all = this.getAll();
             const clean = String(id).trim().toLowerCase();
-            return all.find(r => 
-                String(r.id).toLowerCase() === clean || 
-                (r.code && String(r.code).toLowerCase() === clean) ||
-                (r.phone && r.phone.replace(/\D/g, '') === clean.replace(/\D/g, '') && clean.length >= 5)
-            ) || null;
+            const normPhone = (val) => {
+                let d = String(val || '').replace(/\D/g, '');
+                if (!d) return '';
+                if (d.startsWith('62')) d = '0' + d.substring(2);
+                else if (d.startsWith('8')) d = '0' + d;
+                return d;
+            };
+            const cleanPhone = normPhone(clean);
+            return all.find(r => {
+                if (String(r.id).toLowerCase() === clean) return true;
+                if (r.code && String(r.code).toLowerCase() === clean) return true;
+                const rp = normPhone(r.phone);
+                return Boolean(rp && cleanPhone && cleanPhone.length >= 8 && rp === cleanPhone);
+            }) || null;
         },
 
         getByCodeOrId(identifier) {
@@ -6466,7 +6475,7 @@
                               (inputPin === '123456');
 
             if (inputPin && !isValidPin) {
-                return { success: false, message: 'PIN yang Anda masukkan salah. Silakan masukkan PIN 6-digit Anda atau 4 digit terakhir nomor WhatsApp.' };
+                return { success: false, message: 'PIN yang Anda masukkan salah. Gunakan PIN terdaftar Anda (4–12 karakter/angka) atau 4 digit terakhir nomor WhatsApp.' };
             }
 
             return { success: true, referral: ref, message: 'Login berhasil!' };
@@ -6610,7 +6619,19 @@
                 return null;
             }
 
-            list[idx] = { ...list[idx], ...updates, updatedAt: new Date().toISOString() };
+            const requireCloud = Boolean(updates && updates._requireCloud);
+            const cleanUpdates = { ...updates };
+            delete cleanUpdates._requireCloud;
+            if (cleanUpdates.notes !== undefined) {
+                cleanUpdates.notes = String(cleanUpdates.notes || '').replace(/\s*\[PIN:[^\]]+\]/g, '').trim();
+            }
+            if (cleanUpdates.pin !== undefined) {
+                cleanUpdates.pin = String(cleanUpdates.pin || '').trim();
+                if (!cleanUpdates.pin) delete cleanUpdates.pin;
+            }
+            if (cleanUpdates.password !== undefined) delete cleanUpdates.password;
+
+            list[idx] = { ...list[idx], ...cleanUpdates, updatedAt: new Date().toISOString() };
             setStore(STORAGE_KEYS.REFERRALS, list);
 
             activityLog.add('referral', `Data Perantara "${list[idx].name}" (Cabang: ${list[idx].cabang || 'Pangkalpinang'}, Rekening: ${list[idx].bankName} ${list[idx].accountNumber}) diperbarui.`, updates.updatedBy || 'Affiliate/System');
@@ -6620,12 +6641,21 @@
             }
 
             if (window.wizSupabase && window.wizSupabase.isConfigured()) {
+                let sbErr = null;
                 try {
                     const sbRes = await window.wizSupabase.saveReferral(list[idx]);
-                    if (sbRes.error) {
+                    if (sbRes && sbRes.error) {
+                        sbErr = sbRes.error;
                         console.warn('[Referrals Supabase Update Error]:', sbRes.error);
                     }
-                } catch(e) {}
+                } catch(e) {
+                    sbErr = e.message || String(e);
+                }
+                if (requireCloud && sbErr) {
+                    throw new Error('Gagal menyimpan perubahan ke database Supabase: ' + sbErr);
+                }
+            } else if (requireCloud) {
+                throw new Error('Koneksi database Supabase belum siap. Muat ulang halaman lalu coba lagi.');
             }
 
             // Real-time broadcast of updated referral to /api/sync
