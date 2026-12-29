@@ -596,16 +596,6 @@
                                     <span class="nav-sub text-[10px] text-slate-400 block leading-tight mt-0.5">Katalog &amp; link referral</span>
                                 </span>
                             </button>
-                            <button type="button" onclick="switchMemberSubTab('subtab-quotes')" id="btn-subtab-quotes"
-                                class="member-nav-btn w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 transition-all cursor-pointer">
-                                <span class="nav-icon-wrap w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-                                    <span class="material-symbols-outlined text-lg">format_quote</span>
-                                </span>
-                                <span class="min-w-0">
-                                    <span class="text-xs font-extrabold block leading-tight">Quotes &amp; Flyer</span>
-                                    <span class="nav-sub text-[10px] text-slate-400 block leading-tight mt-0.5">Poster dakwah siap sebar</span>
-                                </span>
-                            </button>
                             <button type="button" onclick="switchMemberSubTab('subtab-profile')" id="btn-subtab-profile"
                                 class="member-nav-btn w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 transition-all cursor-pointer">
                                 <span class="nav-icon-wrap w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
@@ -839,35 +829,7 @@
                     </div>
                 </div>
 
-                <!-- SUBTAB 4: Quotes & Flyer Media -->
-                <div id="subtab-quotes" class="member-subtab space-y-6 hidden w-full">
-                    <div class="border-b border-slate-200 pb-4">
-                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
-                            <span class="material-symbols-outlined text-primary text-2xl">format_quote</span>
-                            <span>Quotes &amp; Flyer Dakwah Harian</span>
-                        </h2>
-                        <p class="text-xs text-slate-500 mt-1">Materi flyer poster dakwah siap dibagikan ke WhatsApp
-                            Story, Chat, dan Media Sosial dengan tautan referral Anda!</p>
-                    </div>
-
-                    <!-- Featured / Today Quote Card -->
-                    <div id="affiliate-featured-quote"
-                        class="bg-gradient-to-br from-emerald-950 via-emerald-900 to-primary text-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-xl relative overflow-hidden flex flex-col md:flex-row gap-6 items-center w-full">
-                    </div>
-
-                    <!-- Grid of All Available Quotes -->
-                    <div class="space-y-4 pt-2 w-full">
-                        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
-                            <span class="material-symbols-outlined text-primary">collections</span>
-                            <span>Koleksi Flyer &amp; Kutipan Hadits Siap Share</span>
-                        </h3>
-                        <div id="affiliate-quotes-grid"
-                            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 w-full">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- SUBTAB 5: Member Profile & Bank Account Settings -->
+                <!-- SUBTAB 4: Member Profile & Bank Account Settings -->
                 <div id="subtab-profile" class="member-subtab max-w-2xl mx-auto space-y-6 hidden w-full">
                     <div
                         class="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-slate-200 shadow-sm space-y-6 w-full">
@@ -1292,7 +1254,6 @@
             'subtab-kpi': 'Penghimpunan & KPI',
             'subtab-news': 'Kabar Berita & Kegiatan',
             'subtab-catalog': 'Program & Link',
-            'subtab-quotes': 'Quotes & Flyer',
             'subtab-profile': 'Pengaturan Rekening'
         };
 
@@ -1325,8 +1286,6 @@
                 renderAffiliateNewsGrid();
             } else if (subtabId === 'subtab-catalog') {
                 renderAffiliateProgramsGrid();
-            } else if (subtabId === 'subtab-quotes') {
-                renderAffiliateQuotesGrid();
             }
         }
 
@@ -2167,234 +2126,6 @@
             });
         }
 
-        function renderAffiliateQuotesGrid() {
-            let quotes = [];
-            if (window.wizStore && window.wizStore.quotes) {
-                try { quotes = window.wizStore.quotes.getAll() || []; } catch (e) { }
-            }
-            if (!quotes || quotes.length === 0) {
-                try { quotes = JSON.parse(localStorage.getItem('wiz_quotes') || '[]'); } catch (e) { }
-            }
-            if (!quotes || quotes.length === 0) {
-                quotes = (window.INITIAL_AFFILIATE_QUOTES || []).map(q => ({
-                    id: q.id,
-                    text: q.quoteText || q.text,
-                    source: q.source,
-                    category: q.category,
-                    imageUrl: q.imageUrl,
-                    date: q.date
-                }));
-            }
-
-            const activeRef = (currentLoggedAffiliate ? (currentLoggedAffiliate.code || currentLoggedAffiliate.id) : '') || (sessionStorage.getItem('wiz_active_ref_id') || 'WIZ');
-            const defaultImg = '/assets/images/foto-utama-wiz.jpg';
-
-            const featuredEl = document.getElementById('affiliate-featured-quote');
-            const gridEl = document.getElementById('affiliate-quotes-grid');
-
-            if (!quotes || quotes.length === 0) {
-                if (featuredEl) featuredEl.style.display = 'none';
-                if (gridEl) gridEl.innerHTML = '<div class="col-span-full p-8 text-center text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">Memuat flyer poster dakwah & hadits harian...</div>';
-                return;
-            }
-
-            const todayQuote = (window.wizStore && window.wizStore.quotes && typeof window.wizStore.quotes.getToday === 'function')
-                ? (window.wizStore.quotes.getToday() || quotes[0])
-                : quotes[0];
-
-            if (featuredEl && todayQuote) {
-                featuredEl.style.display = '';
-                const fImg = todayQuote.imageUrl || defaultImg;
-                const fSource = todayQuote.source || 'Wahdah Inspirasi Zakat';
-                const fText = todayQuote.text || todayQuote.quoteText || 'Tebarkan kebaikan dan raih keberkahan tak terputus.';
-                const fCat = todayQuote.category || 'Quote Hari Ini';
-                const fShareUrl = `https://www.wizbangkabelitung.or.id/quote/${encodeURIComponent(todayQuote.id)}?ref=${encodeURIComponent(activeRef)}`;
-                const localQuoteUrl = `/quote/${encodeURIComponent(todayQuote.id)}?ref=${encodeURIComponent(activeRef)}`;
-
-                featuredEl.innerHTML = `
-                <div class="w-full md:w-1/3 shrink-0 rounded-2xl overflow-hidden border border-emerald-500/30 shadow-lg">
-                    <img src="${fImg}" alt="${fSource}" class="w-full h-48 sm:h-56 md:h-64 object-cover" onerror="this.src='${defaultImg}'">
-                </div>
-                <div class="flex-1 space-y-4 text-left">
-                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-bold uppercase tracking-wider">
-                        <span class="material-symbols-outlined text-sm">stars</span>
-                        <span>${fCat}</span>
-                    </div>
-                    <blockquote class="text-base sm:text-lg md:text-xl font-bold text-white leading-relaxed italic">
-                        "${fText}"
-                    </blockquote>
-                    <p class="text-xs sm:text-sm text-emerald-200 font-semibold flex items-center gap-1.5">
-                        <span class="material-symbols-outlined text-base">menu_book</span>
-                        <span>${fSource}</span>
-                    </p>
-                    <div class="pt-2 flex flex-wrap items-center gap-2.5">
-                        <button type="button" onclick="shareAffiliateQuoteStatusWA('${todayQuote.id}')" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm py-2.5 px-3.5 rounded-xl flex items-center gap-1.5 shadow-md transition-all active:scale-95 cursor-pointer" title="Buat Status WhatsApp">
-                            <span class="material-symbols-outlined text-lg">history_toggle_off</span>
-                            <span>Status WA</span>
-                        </button>
-                        <button type="button" onclick="shareAffiliateQuoteChatWA('${todayQuote.id}')" class="bg-[#25D366] hover:bg-[#1ebd5a] text-white font-bold text-xs sm:text-sm py-2.5 px-3.5 rounded-xl flex items-center gap-1.5 shadow-md transition-all active:scale-95 cursor-pointer" title="Kirim ke Chat / Grup WhatsApp">
-                            <span class="material-symbols-outlined text-lg">chat</span>
-                            <span>Chat WA</span>
-                        </button>
-                        <button type="button" onclick="copyAffiliateQuoteFull('${todayQuote.id}')" class="bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm py-2.5 px-3.5 rounded-xl flex items-center gap-1.5 border border-white/20 transition-colors cursor-pointer">
-                            <span class="material-symbols-outlined text-lg">content_copy</span>
-                            <span>Salin Teks</span>
-                        </button>
-                        <a href="${localQuoteUrl}" target="_blank" class="bg-emerald-800/60 hover:bg-emerald-800 text-emerald-200 font-bold text-xs sm:text-sm py-2.5 px-3 rounded-xl flex items-center gap-1 border border-emerald-500/30 transition-colors" title="Buka Flyer">
-                            <span class="material-symbols-outlined text-lg">open_in_new</span>
-                        </a>
-                    </div>
-                </div>`;
-            }
-
-            if (gridEl) {
-                gridEl.innerHTML = quotes.map(q => {
-                    const qImg = q.imageUrl || defaultImg;
-                    const qSource = q.source || 'WIZ Babel';
-                    const rawText = q.text || q.quoteText || '';
-                    const qText = rawText.length > 90 ? rawText.slice(0, 90) + '...' : rawText;
-                    const qCat = q.category || 'Quotes';
-                    const localUrl = `/quote/${encodeURIComponent(q.id)}?ref=${encodeURIComponent(activeRef)}`;
-
-                    return `
-                    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
-                        <div class="relative">
-                            <img src="${qImg}" alt="${qSource}" class="w-full h-44 object-cover bg-slate-100" onerror="this.src='${defaultImg}'">
-                            <span class="absolute top-3 left-3 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur-xs">${qCat}</span>
-                        </div>
-                        <div class="p-4 space-y-2.5 flex-1 flex flex-col justify-between">
-                            <div class="space-y-1">
-                                <h4 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1 line-clamp-1">
-                                    <span class="material-symbols-outlined text-primary text-sm">format_quote</span>
-                                    <span>${qSource}</span>
-                                </h4>
-                                <p class="text-xs text-slate-600 italic line-clamp-2 leading-relaxed">"${qText}"</p>
-                            </div>
-                            <div class="pt-2 border-t border-slate-100 flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
-                                <button type="button" onclick="shareAffiliateQuoteStatusWA('${q.id}')" class="flex-1 min-w-[75px] bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 shadow-xs transition-all active:scale-95 cursor-pointer" title="Buat Status WhatsApp (Flyer Otomatis Muncul)">
-                                    <span class="material-symbols-outlined text-sm">history_toggle_off</span>
-                                    <span>Status</span>
-                                </button>
-                                <button type="button" onclick="shareAffiliateQuoteChatWA('${q.id}')" class="flex-1 min-w-[75px] bg-[#25D366] hover:bg-[#1ebd5a] text-white font-bold text-xs py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 shadow-xs transition-all active:scale-95 cursor-pointer" title="Kirim Pesan Rapi ke Chat WhatsApp">
-                                    <span class="material-symbols-outlined text-sm">chat</span>
-                                    <span>Chat</span>
-                                </button>
-                                <button type="button" onclick="copyAffiliateQuoteFull('${q.id}')" class="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold text-xs flex items-center justify-center transition-colors cursor-pointer" title="Salin Teks Quote">
-                                    <span class="material-symbols-outlined text-[15px]">content_copy</span>
-                                </button>
-                                <a href="${localUrl}" target="_blank" class="p-1.5 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg font-bold text-xs flex items-center justify-center transition-colors" title="Buka Flyer">
-                                    <span class="material-symbols-outlined text-[15px]">open_in_new</span>
-                                </a>
-                            </div>
-                        </div>
-                    </div>`;
-                }).join('');
-            }
-        }
-
-        let isFetchingAffiliateQuotes = false;
-        async function fetchFreshQuotesDirectly() {
-            if (isFetchingAffiliateQuotes) return;
-            isFetchingAffiliateQuotes = true;
-            try {
-                if (window.wizSupabase && window.wizSupabase.isConfigured()) {
-                    const res = await window.wizSupabase.select('quotes', { select: 'id,text,source,category,image_url,date,status,author,created_at', order: 'created_at.desc' });
-                    if (res && Array.isArray(res.data) && res.data.length > 0) {
-                        const mapped = res.data.map(q => ({
-                            id: String(q.id),
-                            text: q.text || '',
-                            source: q.source || 'Wahdah Inspirasi Zakat',
-                            category: q.category || 'Sedekah & Keberkahan',
-                            imageUrl: q.image_url || 'assets/images/foto-utama-wiz.jpg',
-                            date: q.date || (q.created_at ? q.created_at.split('T')[0] : new Date().toISOString().split('T')[0]),
-                            status: q.status || 'active',
-                            author: q.author || 'Admin WIZ Babel',
-                            createdAt: q.created_at || new Date().toISOString()
-                        }));
-                        localStorage.setItem('wiz_quotes', JSON.stringify(mapped));
-                        renderAffiliateQuotesGrid();
-                    }
-                }
-            } catch (e) {
-                console.warn('[Affiliate Sync Quotes Error]', e);
-            } finally {
-                isFetchingAffiliateQuotes = false;
-            }
-        }
-
-        function shareAffiliateQuoteStatusWA(quoteId) {
-            const refCode = (currentLoggedAffiliate ? (currentLoggedAffiliate.code || currentLoggedAffiliate.id) : '') || (sessionStorage.getItem('wiz_active_ref_id') || 'WIZ');
-            const origin = window.location.origin || 'https://www.wizbangkabelitung.or.id';
-            const finalShareUrl = `${origin}/quote/${encodeURIComponent(quoteId)}?ref=${encodeURIComponent(refCode)}`;
-            showAffiliateShareToast("✨ Membuka WhatsApp... Pilih 'Status Saya' dan tunggu 1–2 detik hingga kartu quote muncul!");
-            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(finalShareUrl)}`, '_blank');
-        }
-
-        function shareAffiliateQuoteChatWA(quoteId) {
-            let allQuotes = [];
-            if (window.wizStore && window.wizStore.quotes) {
-                try { allQuotes = window.wizStore.quotes.getAll() || []; } catch (e) { }
-            }
-            if (allQuotes.length === 0) {
-                try { allQuotes = JSON.parse(localStorage.getItem('wiz_quotes') || '[]'); } catch (e) { }
-            }
-            const quote = allQuotes.find(q => String(q.id) === String(quoteId)) || allQuotes[0];
-            const refCode = (currentLoggedAffiliate ? (currentLoggedAffiliate.code || currentLoggedAffiliate.id) : '') || (sessionStorage.getItem('wiz_active_ref_id') || 'WIZ');
-            const origin = window.location.origin || 'https://www.wizbangkabelitung.or.id';
-            const finalShareUrl = `${origin}/quote/${encodeURIComponent(quoteId)}?ref=${encodeURIComponent(refCode)}`;
-
-            let quoteSnippet = '';
-            if (quote && quote.text && quote.text.trim()) {
-                const source = quote.source || 'Wahdah Inspirasi Zakat';
-                quoteSnippet = `*${source}*\n"${quote.text.trim()}"`;
-            } else {
-                quoteSnippet = '*Inspirasi & Syiar Kebaikan WIZ Bangka Belitung*';
-            }
-
-            const waText = `*Inspirasi Hari Ini*\n${quoteSnippet}\n\nSimak & sebarkan kebaikan melalui tautan resmi:\n👇👇👇\n${finalShareUrl}\n\n_Semoga menjadi pengingat dan ladang pahala bagi kita semua._`;
-            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(waText)}`, '_blank');
-        }
-
-        function shareAffiliateQuoteWA(quoteId) {
-            shareAffiliateQuoteChatWA(quoteId);
-        }
-
-        function copyAffiliateQuoteFull(quoteId) {
-            let allQuotes = [];
-            if (window.wizStore && window.wizStore.quotes) {
-                try { allQuotes = window.wizStore.quotes.getAll() || []; } catch (e) { }
-            }
-            if (allQuotes.length === 0) {
-                try { allQuotes = JSON.parse(localStorage.getItem('wiz_quotes') || '[]'); } catch (e) { }
-            }
-            const quote = allQuotes.find(q => String(q.id) === String(quoteId)) || allQuotes[0];
-            const refCode = (currentLoggedAffiliate ? (currentLoggedAffiliate.code || currentLoggedAffiliate.id) : '') || (sessionStorage.getItem('wiz_active_ref_id') || 'WIZ');
-            const origin = window.location.origin || 'https://www.wizbangkabelitung.or.id';
-            const finalShareUrl = `${origin}/quote/${encodeURIComponent(quoteId)}?ref=${encodeURIComponent(refCode)}`;
-
-            let fullText = '';
-            if (quote && quote.text && quote.text.trim()) {
-                const source = quote.source || 'Wahdah Inspirasi Zakat';
-                fullText = `${finalShareUrl}\n\n*${source}*\n"${quote.text.trim()}"`;
-            } else {
-                fullText = `${finalShareUrl}\n\n*Inspirasi WIZ Bangka Belitung*`;
-            }
-
-            navigator.clipboard.writeText(fullText).then(() => {
-                alert(`✅ Teks Quote & Link Referral (${refCode}) berhasil disalin ke clipboard:\n\n${fullText}`);
-            });
-        }
-
-        function copyAffiliateQuoteLink(quoteId) {
-            const refCode = (currentLoggedAffiliate ? (currentLoggedAffiliate.code || currentLoggedAffiliate.id) : '') || (sessionStorage.getItem('wiz_active_ref_id') || 'WIZ');
-            const origin = window.location.origin || 'https://www.wizbangkabelitung.or.id';
-            const finalShareUrl = `${origin}/quote/${encodeURIComponent(quoteId)}?ref=${encodeURIComponent(refCode)}`;
-
-            navigator.clipboard.writeText(finalShareUrl).then(() => {
-                alert(`✅ Link Quote (${refCode}) berhasil disalin:\n\n${finalShareUrl}`);
-            });
-        }
-
         function copyFundraisingLink() {
             const activeRef = (currentLoggedAffiliate ? (currentLoggedAffiliate.code || currentLoggedAffiliate.id) : '') || (sessionStorage.getItem('wiz_active_ref_id') || 'WIZ');
             const origin = window.location.origin || 'https://www.wizbangkabelitung.or.id';
@@ -2458,25 +2189,21 @@
 
             renderAffiliateNewsGrid();
             renderAffiliateProgramsGrid();
-            renderAffiliateQuotesGrid();
 
-            // Synchronize Latest News, Programs & Quotes from Cloud for all Devices
+            // Synchronize Latest News & Programs from Cloud for all Devices
             fetchFreshNewsDirectly();
-            fetchFreshQuotesDirectly();
             if (window.wizStore && typeof window.wizStore.syncFromCloud === 'function') {
                 try {
                     await window.wizStore.syncFromCloud(true);
                 } catch (err) { }
                 renderAffiliateNewsGrid();
                 renderAffiliateProgramsGrid();
-                renderAffiliateQuotesGrid();
             }
         });
 
         window.addEventListener('wiz-sync-complete', () => {
             renderAffiliateNewsGrid();
             renderAffiliateProgramsGrid();
-            renderAffiliateQuotesGrid();
             if (currentLoggedAffiliate) renderMemberDashboard(false);
         });
         window.addEventListener('wiz-kpi-changed', () => {
@@ -2501,6 +2228,5 @@
         }, 12000);
         window.addEventListener('wiz-news-changed', () => renderAffiliateNewsGrid());
         window.addEventListener('wiz-programs-changed', () => renderAffiliateProgramsGrid());
-        window.addEventListener('wiz-quotes-changed', () => renderAffiliateQuotesGrid());
 
     </script>
